@@ -1,0 +1,76 @@
+<div class="mobile-filter-bar" aria-label="Szybkie filtry mobilne">
+    <select class="mobile-filter-pill"
+            aria-label="Kierunek"
+            value="@Filter.FieldOfStudy"
+            @onchange="OnFieldChanged">
+        <option value="@OfferFilter.AllFieldsOption">Kierunek</option>
+        @foreach (var field in FieldsOfStudy)
+        {
+            <option value="@field">@field</option>
+        }
+    </select>
+
+    <select class="mobile-filter-pill"
+            aria-label="Rok studiów"
+            value="@(Filter.StudyYear?.ToString() ?? string.Empty)"
+            @onchange="OnYearChanged">
+        <option value="">Rok studiów</option>
+        <option value="1">Rok 1</option>
+        <option value="2">Rok 2</option>
+        <option value="3">Rok 3</option>
+        <option value="4">Rok 4</option>
+        <option value="5">Rok 5</option>
+    </select>
+
+    <select class="mobile-filter-pill"
+            aria-label="Stan podręcznika"
+            value="@(Filter.Condition?.ToString() ?? string.Empty)"
+            @onchange="OnConditionChanged">
+        <option value="">Stan</option>
+        <option value="@BookCondition.Nowy">Nowy</option>
+        <option value="@BookCondition.Dobry">Dobry</option>
+        <option value="@BookCondition.Uzywany">Używany</option>
+    </select>
+
+    @if (Filter.HasActiveFilters)
+    {
+        <button type="button" class="mobile-filter-reset" @onclick="OnReset">
+            Wyczyść
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public OfferFilter Filter { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> FieldsOfStudy { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnFilterChanged { get; set; }
+
+    private Task OnFieldChanged(ChangeEventArgs e)
+    {
+        Filter.FieldOfStudy = e.Value?.ToString() ?? OfferFilter.AllFieldsOption;
+        return OnFilterChanged.InvokeAsync();
+    }
+
+    private Task OnYearChanged(ChangeEventArgs e)
+    {
+        Filter.StudyYear = int.TryParse(e.Value?.ToString(), out var year) ? year : null;
+        return OnFilterChanged.InvokeAsync();
+    }
+
+    private Task OnConditionChanged(ChangeEventArgs e)
+    {
+        Filter.Condition = Enum.TryParse<BookCondition>(e.Value?.ToString(), out var cond) ? cond : null;
+        return OnFilterChanged.InvokeAsync();
+    }
+
+    private Task OnReset()
+    {
+        Filter.Reset();
+        return OnFilterChanged.InvokeAsync();
+    }
+}

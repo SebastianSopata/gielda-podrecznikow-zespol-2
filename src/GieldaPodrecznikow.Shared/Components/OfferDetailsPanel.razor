@@ -1,0 +1,317 @@
+@inject IMarketplaceService Marketplace
+@inject NavigationManager Navigation
+
+@if (Offer is null)
+{
+    <section class="detail-empty-state">
+        <h3>Wybierz podręcznik z listy</h3>
+        <p>Kliknij dowolną ofertę po lewej stronie, aby zobaczyć jej szczegóły oraz dane sprzedającego.</p>
+    </section>
+}
+else
+{
+    <section class="detail-panel" aria-label="Szczegóły wybranej oferty">
+        @if (ShowMobileBackButton)
+        {
+            <div class="mobile-detail-topbar">
+                <button type="button" class="btn-back-mobile" @onclick="OnBack">
+                    ← Powrót do listy ofert
+                </button>
+            </div>
+        }
+
+        <div class="detail-hero">
+            <BookCover Offer="Offer" Size="large" />
+
+            <dl class="detail-specs">
+                <div class="detail-spec-row">
+                    <dt>Tytuł:</dt>
+                    <dd class="detail-title-value">@Offer.Title</dd>
+                </div>
+                <div class="detail-spec-row">
+                    <dt>Autor:</dt>
+                    <dd>@Offer.Author</dd>
+                </div>
+                <div class="detail-spec-row">
+                    <dt>Wydział/Kierunek:</dt>
+                    <dd>@Offer.FacultyAndSemesterLabel</dd>
+                </div>
+                <div class="detail-spec-row">
+                    <dt>Stan:</dt>
+                    <dd class="detail-condition-value">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v16H4.5A2.5 2.5 0 0 0 2 21.5v-16zm11-2.5h6.5A2.5 2.5 0 0 1 22 5.5v16a2.5 2.5 0 0 0-2.5-2.5H13V3z" />
+                        </svg>
+                        <span>@Offer.Condition.ToPolishLabel()</span>
+                    </dd>
+                </div>
+                <div class="detail-spec-row">
+                    <dt>Cena:</dt>
+                    <dd class="detail-price-value">
+                        <span>@($"{Offer.PricePln:0}") PLN</span>
+                        <span class="price-verified-badge" title="Oferta zweryfikowana">✓</span>
+                    </dd>
+                </div>
+            </dl>
+        </div>
+
+        <div class="detail-section">
+            <h2 class="detail-section-title">Szczegóły</h2>
+            <div class="detail-card">
+                <p class="detail-description">@Offer.Description</p>
+                <div class="detail-meta-chips">
+                    <span class="meta-chip">Kierunek: @Offer.FieldOfStudy</span>
+                    <span class="meta-chip">Wydawnictwo: @Offer.Publisher</span>
+                    <span class="meta-chip">Rok wydania: @Offer.PublicationYear</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-card seller-card">
+            <button type="button"
+                    class="seller-card-header"
+                    aria-expanded="@_sellerExpanded"
+                    @onclick="ToggleSellerCard">
+                <span>O sprzedającym</span>
+                <span class="chevron @(_sellerExpanded ? "open" : string.Empty)" aria-hidden="true">⌄</span>
+            </button>
+
+            @if (_sellerExpanded)
+            {
+                <div class="seller-card-body">
+                    <div class="seller-avatar-row">
+                        <span class="avatar-circle large" aria-hidden="true">@Offer.Seller.Initials</span>
+                        <div>
+                            <div class="seller-avatar-name">@Offer.Seller.Name</div>
+                            <div class="seller-avatar-sub">Zweryfikowany student</div>
+                        </div>
+                    </div>
+
+                    <div class="seller-info-rows">
+                        <div class="seller-info-row">
+                            <span class="seller-label">Nazwa sprzedającego</span>
+                            <span class="seller-value">@Offer.Seller.Name</span>
+                        </div>
+                        <div class="seller-info-row">
+                            <span class="seller-label">Data dołączenia</span>
+                            <span class="seller-value">@Offer.Seller.JoinedDateLabel</span>
+                        </div>
+                        <div class="seller-info-row">
+                            <span class="seller-label">Lokalizacja</span>
+                            <span class="seller-value">@Offer.Seller.Location</span>
+                        </div>
+                        <div class="seller-info-row">
+                            <span class="seller-label">Ocena</span>
+                            <span class="seller-value seller-rating">
+                                <span class="star" aria-hidden="true">★</span>
+                                <span>@Offer.Seller.Rating.ToString("0.0")</span>
+                                <span class="star" aria-hidden="true">★</span>
+                            </span>
+                        </div>
+                        <div class="seller-info-row">
+                            <span class="seller-label">Liczba ogłoszeń</span>
+                            <span class="seller-value">@Offer.Seller.ListingsCount</span>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_statusBanner))
+                    {
+                        <div class="status-banner" role="status">@_statusBanner</div>
+                    }
+
+                    <div class="seller-actions">
+                        @if (Offer.IsOwnedByCurrentUser)
+                        {
+                            <a class="btn-secondary full-width" href="moje-ogloszenia">
+                                Zarządzaj tym ogłoszeniem
+                            </a>
+                        }
+                        else
+                        {
+                            <button type="button"
+                                    class="btn-secondary"
+                                    @onclick="OpenMessageModal">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                </svg>
+                                <span>Wyślij wiadomość</span>
+                            </button>
+
+                            <button type="button"
+                                    class="btn-primary"
+                                    disabled="@Offer.IsReserved"
+                                    @onclick="OpenBuyModal">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <circle cx="9" cy="21" r="1" />
+                                    <circle cx="20" cy="21" r="1" />
+                                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                                </svg>
+                                <span>@(Offer.IsReserved ? "Zarezerwowano" : "Kup teraz")</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
+    @if (_showMessageModal)
+    {
+        <div class="modal-backdrop" @onclick="CloseModals">
+            <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="msg-modal-title" @onclick:stopPropagation="true">
+                <div class="modal-header">
+                    <h3 id="msg-modal-title">Wyślij wiadomość do sprzedającego</h3>
+                    <button type="button" class="icon-close-btn" aria-label="Zamknij okno" @onclick="CloseModals">✕</button>
+                </div>
+                <p class="modal-subtitle">
+                    Dotyczy: <strong>@Offer.Title</strong> (@($"{Offer.PricePln:0}") PLN) • @Offer.Seller.Name
+                </p>
+                <div class="form-field">
+                    <label class="field-label" for="quick-msg-input">Treść wiadomości</label>
+                    <textarea id="quick-msg-input"
+                              class="field-textarea"
+                              rows="4"
+                              @bind="_messageDraft"
+                              placeholder="Napisz, kiedy możesz odebrać podręcznik lub zapytaj o wysyłkę..."></textarea>
+                    @if (!string.IsNullOrWhiteSpace(_messageError))
+                    {
+                        <div class="field-error">@_messageError</div>
+                    }
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" @onclick="CloseModals">Anuluj</button>
+                    <button type="button" class="btn-primary" @onclick="SubmitMessage">Wyślij wiadomość</button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (_showBuyModal)
+    {
+        <div class="modal-backdrop" @onclick="CloseModals">
+            <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="buy-modal-title" @onclick:stopPropagation="true">
+                <div class="modal-header">
+                    <h3 id="buy-modal-title">Potwierdź zakup podręcznika</h3>
+                    <button type="button" class="icon-close-btn" aria-label="Zamknij okno" @onclick="CloseModals">✕</button>
+                </div>
+                <div class="buy-summary-box">
+                    <div><strong>@Offer.Title</strong></div>
+                    <div class="buy-summary-meta">@Offer.Author • Stan: @Offer.Condition.ToPolishLabel()</div>
+                    <div class="buy-summary-price">Cena: <strong>@($"{Offer.PricePln:0}") PLN</strong></div>
+                </div>
+                <div class="form-field">
+                    <span class="field-label">Wybierz formę odbioru</span>
+                    <div class="delivery-options">
+                        <label class="delivery-option">
+                            <input type="radio"
+                                   name="delivery-method"
+                                   checked="@(_deliveryMethod == "kampus")"
+                                   @onchange='() => _deliveryMethod = "kampus"' />
+                            <span>Odbiór osobisty (@Offer.Seller.Location) — 0 PLN</span>
+                        </label>
+                        <label class="delivery-option">
+                            <input type="radio"
+                                   name="delivery-method"
+                                   checked="@(_deliveryMethod == "paczkomat")"
+                                   @onchange='() => _deliveryMethod = "paczkomat"' />
+                            <span>Paczkomat InPost (Ochrona Kupujących) — 12 PLN</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" @onclick="CloseModals">Anuluj</button>
+                    <button type="button" class="btn-primary" @onclick="ConfirmPurchase">Potwierdź i zarezerwuj</button>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter]
+    public BookOffer? Offer { get; set; }
+
+    [Parameter]
+    public bool ShowMobileBackButton { get; set; }
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    private bool _sellerExpanded = true;
+    private bool _showMessageModal;
+    private bool _showBuyModal;
+    private string _messageDraft = string.Empty;
+    private string? _messageError;
+    private string _deliveryMethod = "kampus";
+    private string? _statusBanner;
+    private string? _lastOfferId;
+
+    protected override void OnParametersSet()
+    {
+        if (Offer?.Id != _lastOfferId)
+        {
+            _lastOfferId = Offer?.Id;
+            _statusBanner = null;
+            _showMessageModal = false;
+            _showBuyModal = false;
+            _messageError = null;
+        }
+    }
+
+    private void ToggleSellerCard() => _sellerExpanded = !_sellerExpanded;
+
+    private void OpenMessageModal()
+    {
+        if (Offer is null) return;
+        _messageDraft = $"Cześć! Czy podręcznik „{Offer.Title}” jest nadal dostępny?";
+        _messageError = null;
+        _showMessageModal = true;
+    }
+
+    private void OpenBuyModal()
+    {
+        _deliveryMethod = "kampus";
+        _showBuyModal = true;
+    }
+
+    private void CloseModals()
+    {
+        _showMessageModal = false;
+        _showBuyModal = false;
+        _messageError = null;
+    }
+
+    private void SubmitMessage()
+    {
+        if (Offer is null) return;
+
+        if (string.IsNullOrWhiteSpace(_messageDraft) || _messageDraft.Trim().Length < 3)
+        {
+            _messageError = "Wpisz treść wiadomości (min. 3 znaki).";
+            return;
+        }
+
+        Marketplace.SendMessageForOffer(Offer.Id, _messageDraft);
+        _showMessageModal = false;
+        _statusBanner = $"Wysłano wiadomość do {Offer.Seller.Name}. Możesz kontynuować rozmowę w zakładce Wiadomości.";
+    }
+
+    private void ConfirmPurchase()
+    {
+        if (Offer is null) return;
+
+        if (Marketplace.ReserveOffer(Offer.Id))
+        {
+            var deliveryLabel = _deliveryMethod == "kampus"
+                ? $"odbiór osobisty ({Offer.Seller.Location})"
+                : "wysyłka Paczkomatem (+12 PLN)";
+
+            Marketplace.SendMessageForOffer(
+                Offer.Id,
+                $"Zarezerwowałem(am) podręcznik „{Offer.Title}” przez Kup teraz ({deliveryLabel}). Ustalmy szczegóły odbioru!");
+
+            _showBuyModal = false;
+            _statusBanner = $"Podręcznik został zarezerwowany ({deliveryLabel}). Wysłano potwierdzenie do sprzedającego.";
+        }
+    }
+}

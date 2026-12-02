@@ -1,0 +1,194 @@
+<aside class="filter-sidebar" aria-label="Filtry ofert">
+    <div class="filter-group">
+        <label class="filter-label" for="filter-field">Kierunek</label>
+        <select id="filter-field"
+                class="filter-select"
+                value="@Filter.FieldOfStudy"
+                @onchange="OnFieldChanged">
+            <option value="@OfferFilter.AllFieldsOption">Wszystkie kierunki</option>
+            @foreach (var field in FieldsOfStudy)
+            {
+                <option value="@field">@field</option>
+            }
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label class="filter-label">Cena</label>
+        <div class="dual-range-wrap" aria-label="Zakres ceny w złotych">
+            <div class="dual-range-track"></div>
+            <div class="dual-range-fill" style="left: @MinPercent%; right: @(100 - MaxPercent)%;"></div>
+            <input type="range"
+                   class="dual-range-input"
+                   min="0"
+                   max="200"
+                   step="5"
+                   value="@Filter.MinPrice"
+                   aria-label="Cena minimalna"
+                   @oninput="OnMinRangeInput" />
+            <input type="range"
+                   class="dual-range-input"
+                   min="0"
+                   max="200"
+                   step="5"
+                   value="@Filter.MaxPrice"
+                   aria-label="Cena maksymalna"
+                   @oninput="OnMaxRangeInput" />
+        </div>
+        <div class="price-inputs-row">
+            <input type="number"
+                   class="price-input"
+                   min="0"
+                   max="200"
+                   value="@Filter.MinPrice"
+                   aria-label="Cena od"
+                   @onchange="OnMinNumberChanged" />
+            <div class="price-max-wrap">
+                <input type="number"
+                       class="price-input"
+                       min="0"
+                       max="200"
+                       value="@Filter.MaxPrice"
+                       aria-label="Cena do"
+                       @onchange="OnMaxNumberChanged" />
+                <span class="price-currency">PLN</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-group">
+        <span class="filter-label">Stan</span>
+        <div class="condition-radio-grid" role="radiogroup" aria-label="Stan podręcznika">
+            <label class="radio-option">
+                <input type="radio"
+                       name="desktop-condition"
+                       checked="@(Filter.Condition is null)"
+                       @onchange="() => SetCondition(null)" />
+                <span>Wszystkie</span>
+            </label>
+            <label class="radio-option">
+                <input type="radio"
+                       name="desktop-condition"
+                       checked="@(Filter.Condition == BookCondition.Nowy)"
+                       @onchange="() => SetCondition(BookCondition.Nowy)" />
+                <span>Nowy</span>
+            </label>
+            <label class="radio-option">
+                <input type="radio"
+                       name="desktop-condition"
+                       checked="@(Filter.Condition == BookCondition.Dobry)"
+                       @onchange="() => SetCondition(BookCondition.Dobry)" />
+                <span>Dobry</span>
+            </label>
+            <label class="radio-option">
+                <input type="radio"
+                       name="desktop-condition"
+                       checked="@(Filter.Condition == BookCondition.Uzywany)"
+                       @onchange="() => SetCondition(BookCondition.Uzywany)" />
+                <span>Używany</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="filter-group">
+        <label class="filter-label" for="filter-sort">Sortuj</label>
+        <select id="filter-sort"
+                class="filter-select"
+                value="@Filter.SortBy"
+                @onchange="OnSortChanged">
+            <option value="@OfferSortOption.Newest">Najnowsze</option>
+            <option value="@OfferSortOption.PriceAscending">Cena: rosnąco</option>
+            <option value="@OfferSortOption.PriceDescending">Cena: malejąco</option>
+            <option value="@OfferSortOption.HighestSellerRating">Ocena sprzedającego</option>
+        </select>
+    </div>
+
+    @if (Filter.HasActiveFilters)
+    {
+        <button type="button" class="btn-reset-filters" @onclick="OnResetFilters">
+            Wyczyść filtry
+        </button>
+    }
+</aside>
+
+@code {
+    [Parameter, EditorRequired]
+    public OfferFilter Filter { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> FieldsOfStudy { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnFilterChanged { get; set; }
+
+    private int MinPercent => (int)Math.Clamp(Filter.MinPrice / 200m * 100m, 0, 100);
+    private int MaxPercent => (int)Math.Clamp(Filter.MaxPrice / 200m * 100m, 0, 100);
+
+    private Task OnFieldChanged(ChangeEventArgs e)
+    {
+        Filter.FieldOfStudy = e.Value?.ToString() ?? OfferFilter.AllFieldsOption;
+        return OnFilterChanged.InvokeAsync();
+    }
+
+    private Task OnMinRangeInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out var val))
+        {
+            Filter.MinPrice = Math.Clamp(val, 0, Filter.MaxPrice);
+            return OnFilterChanged.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task OnMaxRangeInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out var val))
+        {
+            Filter.MaxPrice = Math.Clamp(val, Filter.MinPrice, 200);
+            return OnFilterChanged.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task OnMinNumberChanged(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out var val))
+        {
+            Filter.MinPrice = Math.Clamp(val, 0, Filter.MaxPrice);
+            return OnFilterChanged.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task OnMaxNumberChanged(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out var val))
+        {
+            Filter.MaxPrice = Math.Clamp(val, Filter.MinPrice, 200);
+            return OnFilterChanged.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task SetCondition(BookCondition? condition)
+    {
+        Filter.Condition = condition;
+        return OnFilterChanged.InvokeAsync();
+    }
+
+    private Task OnSortChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<OfferSortOption>(e.Value?.ToString(), out var sort))
+        {
+            Filter.SortBy = sort;
+            return OnFilterChanged.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task OnResetFilters()
+    {
+        Filter.Reset();
+        return OnFilterChanged.InvokeAsync();
+    }
+}

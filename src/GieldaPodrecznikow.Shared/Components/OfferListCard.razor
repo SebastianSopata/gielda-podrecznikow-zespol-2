@@ -1,0 +1,40 @@
+<button type="button"
+        class="offer-card @(IsSelected ? "selected" : string.Empty)"
+        aria-pressed="@IsSelected"
+        @onclick="() => OnSelect.InvokeAsync(Offer)">
+    <BookCover Offer="Offer" Size="thumb" />
+
+    <div class="offer-card-body">
+        <div class="offer-card-title-row">
+            <span class="offer-card-title">@Offer.Title</span>
+            @if (Offer.IsReserved)
+            {
+                <span class="badge-reserved">Zarezerwowano</span>
+            }
+        </div>
+        <div class="offer-card-meta">Autor: @Offer.Author</div>
+        <div class="offer-card-meta">@Offer.FieldOfStudy</div>
+
+        <div class="offer-card-footer">
+            <span class="offer-card-condition">Stan: @Offer.Condition.ToPolishLabel()</span>
+            <span class="offer-card-price">@($"{Offer.PricePln:0}") PLN</span>
+        </div>
+
+        <div class="offer-card-mobile-extra">
+            <span>★ @Offer.Seller.Rating.ToString("0.0")</span>
+            <span>•</span>
+            <span>@Offer.RelativeDateLabel</span>
+        </div>
+    </div>
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public BookOffer Offer { get; set; } = default!;
+
+    [Parameter]
+    public bool IsSelected { get; set; }
+
+    [Parameter]
+    public EventCallback<BookOffer> OnSelect { get; set; }
+}

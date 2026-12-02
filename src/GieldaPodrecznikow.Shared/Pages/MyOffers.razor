@@ -1,0 +1,78 @@
+@page "/moje-ogloszenia"
+@implements IDisposable
+@inject IMarketplaceService Marketplace
+
+<PageTitle>Moje Ogłoszenia — Giełda Podręczników</PageTitle>
+
+<div class="subpage-container">
+    <div class="subpage-header">
+        <div>
+            <a class="back-link" href="">← Powrót na Rynek</a>
+            <h1>Moje Ogłoszenia</h1>
+            <p class="subpage-lead">Zarządzaj podręcznikami, które wystawiłeś na giełdzie.</p>
+        </div>
+        <a class="btn-primary" href="wystaw">+ Wystaw podręcznik</a>
+    </div>
+
+    @if (_myOffers.Count == 0)
+    {
+        <div class="empty-offers-card">
+            <h3>Nie masz jeszcze żadnych ogłoszeń</h3>
+            <p>Wystaw niepotrzebny podręcznik z poprzedniego semestru w mniej niż minutę.</p>
+            <a class="btn-primary" href="wystaw">Wystaw pierwszą ofertę</a>
+        </div>
+    }
+    else
+    {
+        <div class="my-offers-grid">
+            @foreach (var offer in _myOffers)
+            {
+                <article class="my-offer-card">
+                    <BookCover Offer="offer" Size="thumb" />
+                    <div class="my-offer-info">
+                        <h3>@offer.Title</h3>
+                        <p class="my-offer-meta">@offer.Author • @offer.FieldOfStudy (Semestr @offer.Semester)</p>
+                        <div class="my-offer-tags">
+                            <span class="meta-chip">Stan: @offer.Condition.ToPolishLabel()</span>
+                            <span class="meta-chip price">@($"{offer.PricePln:0}") PLN</span>
+                            @if (offer.IsReserved)
+                            {
+                                <span class="badge-reserved">Zarezerwowano</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="my-offer-actions">
+                        <a class="btn-secondary" href="@($"?offer={Uri.EscapeDataString(offer.Id)}")">Zobacz na rynku</a>
+                        <button type="button" class="btn-danger-outline" @onclick="() => RemoveOffer(offer.Id)">Usuń ofertę</button>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<BookOffer> _myOffers = [];
+
+    protected override void OnInitialized()
+    {
+        Marketplace.OnChanged += HandleChanged;
+        _myOffers = Marketplace.GetMyOffers();
+    }
+
+    private void HandleChanged()
+    {
+        InvokeAsync(() =>
+        {
+            _myOffers = Marketplace.GetMyOffers();
+            StateHasChanged();
+        });
+    }
+
+    private void RemoveOffer(string id) => Marketplace.DeleteOffer(id);
+
+    public void Dispose()
+    {
+        Marketplace.OnChanged -= HandleChanged;
+    }
+}

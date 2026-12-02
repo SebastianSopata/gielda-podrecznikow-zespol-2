@@ -1,0 +1,34 @@
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Ll]og/
+[Ll]ogs/
+
+# JetBrains Rider
+.idea/.idea.*/
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries
+.idea/shelf
+
+# Visual Studio / VS Code
+.vs/
+*.nupkg
+*.snupkg
+TestResults/
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
