@@ -38,10 +38,10 @@ public sealed class SerwisGieldy : ISerwisGieldy
         {
             Id = "student-180070",
             ImieNazwisko = "Michał Skowroński",
-            EmailUczelniany = "180070@student.pwr.edu.pl",
+            EmailUczelniany = "s180070@student.uken.krakow.pl",
             NumerIndeksu = "180070",
             DataDolaczeniaOpis = "październik 2023",
-            Lokalizacja = "Wrocław",
+            Lokalizacja = "Kraków",
             SredniaOcena = 4.9,
             LiczbaOgloszen = 2
         };
@@ -50,10 +50,10 @@ public sealed class SerwisGieldy : ISerwisGieldy
         {
             Id = "student-177948",
             ImieNazwisko = "Sebastian Sopata",
-            EmailUczelniany = "177948@student.pwr.edu.pl",
+            EmailUczelniany = "s177948@student.uken.krakow.pl",
             NumerIndeksu = "177948",
             DataDolaczeniaOpis = "październik 2023",
-            Lokalizacja = "Wrocław (Kampus PWr)",
+            Lokalizacja = "Kraków (Kampus UKEN)",
             SredniaOcena = 5.0,
             LiczbaOgloszen = 1
         };
@@ -69,9 +69,9 @@ public sealed class SerwisGieldy : ISerwisGieldy
         {
             Id = "seller-1",
             ImieNazwisko = "Katarzyna Kowalska",
-            EmailUczelniany = "katarzyna.kowalska@student.pwr.edu.pl",
+            EmailUczelniany = "katarzyna.kowalska@student.uken.krakow.pl",
             DataDolaczeniaOpis = "styczeń 2022",
-            Lokalizacja = "Wrocław",
+            Lokalizacja = "Kraków (Podchorążych)",
             SredniaOcena = 4.8,
             LiczbaOgloszen = 14
         };
@@ -80,9 +80,9 @@ public sealed class SerwisGieldy : ISerwisGieldy
         {
             Id = "seller-2",
             ImieNazwisko = "Jakub Nowak",
-            EmailUczelniany = "jakub.nowak@student.pwr.edu.pl",
+            EmailUczelniany = "jakub.nowak@student.uken.krakow.pl",
             DataDolaczeniaOpis = "październik 2021",
-            Lokalizacja = "Wrocław (Grunwald)",
+            Lokalizacja = "Kraków (Bronowice)",
             SredniaOcena = 4.9,
             LiczbaOgloszen = 9
         };
@@ -124,7 +124,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
                 Semestr = 3,
                 Stan = StanPodrecznika.Dobry,
                 CenaPln = 45,
-                Opis = "Sprzedam Gewerta po analizie, kurs zaliczony więc puszczam dalej :) Książka w spoko stanie, mało używana, rogi lekko zagięte od plecaka. Odbiór pod C-13 we Wrocławiu albo wysyłka.",
+                Opis = "Sprzedam Gewerta po analizie, kurs zaliczony więc puszczam dalej :) Książka w spoko stanie, mało używana, rogi lekko zagięte od plecaka. Odbiór na Podchorążych w Krakowie albo wysyłka.",
                 Wydawnictwo = "GiS / Springer",
                 RokWydania = 2021,
                 KolorOkladkiGlowny = "#17484f",
@@ -142,7 +142,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
                 Semestr = 3,
                 Stan = StanPodrecznika.Dobry,
                 CenaPln = 120,
-                Opis = "Gruby Cormen w twardej oprawie, kupiony na ASD. W środku zero zakreślaczy, leżał głównie na biurku przed kolosem. Mogę podrzucić na plac Grunwaldzki między zajęciami.",
+                Opis = "Gruby Cormen w twardej oprawie, kupiony na ASD. W środku zero zakreślaczy, leżał głównie na biurku przed kolosem. Mogę podrzucić pod główny budynek UKEN między zajęciami.",
                 Wydawnictwo = "Wydawnictwo Naukowe PWN",
                 RokWydania = 2020,
                 KolorOkladkiGlowny = "#1e3a5f",
@@ -160,7 +160,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
                 Semestr = 1,
                 Stan = StanPodrecznika.Dobry,
                 CenaPln = 35,
-                Opis = "Klasyk na 1 semestr na PWr, bez tego ciężko ogarnąć macierze i liczby zespolone. Gdzieś na dwóch stronach delikatnie zaznaczone zadania ołówkiem, mogę wymazać.",
+                Opis = "Klasyk na 1 semestr na UKEN, bez tego ciężko ogarnąć macierze i liczby zespolone. Gdzieś na dwóch stronach delikatnie zaznaczone zadania ołówkiem, mogę wymazać.",
                 Wydawnictwo = "Oficyna Wydawnicza GiS",
                 RokWydania = 2022,
                 KolorOkladkiGlowny = "#214e4b",
@@ -214,7 +214,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
                 Semestr = 5,
                 Stan = StanPodrecznika.Dobry,
                 CenaPln = 85,
-                Opis = "Sprzedam Tanenbauma (wydanie V). Sporo z tego było na wykładzie i wejściówkach na labkach. Stan bardzo fajny, mogę oddać osobiście na Wittigowie albo wysłać paczkomatem.",
+                Opis = "Sprzedam Tanenbauma (wydanie V). Sporo z tego było na wykładzie i wejściówkach na labkach. Stan bardzo fajny, mogę oddać osobiście na Bronowicach albo wysłać paczkomatem.",
                 Wydawnictwo = "Helion",
                 RokWydania = 2021,
                 KolorOkladkiGlowny = "#164e63",
@@ -287,7 +287,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
                         Id = "wiad-2",
                         NadawcaImieNazwisko = katarzyna.ImieNazwisko,
                         CzyWyslanaPrzezZalogowanego = false,
-                        Tresc = "Cześć, tak! Jutro mam okienko o 11:00 to mogę podejść pod C-13.",
+                        Tresc = "Cześć, tak! Jutro mam okienko o 11:00 to mogę podejść pod główny budynek na Podchorążych.",
                         DataWyslania = DateTime.Now.AddHours(-2)
                     }
                 ]
@@ -339,7 +339,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
                     ImieNazwisko = string.IsNullOrWhiteSpace(sformatowanaNazwa) ? "Student" : sformatowanaNazwa,
                     EmailUczelniany = czystyEmail,
                     DataDolaczeniaOpis = "grudzień 2026",
-                    Lokalizacja = "Wrocław",
+                    Lokalizacja = "Kraków",
                     SredniaOcena = 5.0,
                     LiczbaOgloszen = 0
                 };

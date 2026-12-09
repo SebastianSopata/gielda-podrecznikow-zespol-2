@@ -7,7 +7,7 @@ public sealed class DaneLogowania
 {
     // E-mail studenta
     [Required(ErrorMessage = "Podaj adres e-mail.")]
-    [EmailAddress(ErrorMessage = "Wpisz poprawny adres e-mail (np. 180070@student.pwr.edu.pl).")]
+    [EmailAddress(ErrorMessage = "Wpisz poprawny adres e-mail (np. s180070@student.uken.krakow.pl).")]
     public string Email { get; set; } = string.Empty;
 
     // Hasło do konta
