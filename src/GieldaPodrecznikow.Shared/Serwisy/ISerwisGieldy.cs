@@ -7,6 +7,7 @@ public interface ISerwisGieldy
 {
     // Event odpalany przy zmianach (np. po zalogowaniu albo dodaniu książki), żeby odświeżyć widok
     event Action? StanZmieniony;
+    event Action<string>? PowiadomienieDodane;
 
     // Logowanie i dane zalogowanego studenta
     bool CzyZalogowany { get; }

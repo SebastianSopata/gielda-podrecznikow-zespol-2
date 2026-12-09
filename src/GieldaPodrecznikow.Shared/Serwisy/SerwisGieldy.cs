@@ -17,6 +17,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
     private DaneSprzedajacego? _zalogowanyStudent;
 
     public event Action? StanZmieniony;
+    public event Action<string>? PowiadomienieDodane;
 
     // --- Stan logowania i lista kierunków do wyboru ---
     public bool CzyZalogowany => _zalogowanyStudent is not null;
@@ -522,11 +523,13 @@ public sealed class SerwisGieldy : ISerwisGieldy
         }
 
         StanZmieniony?.Invoke();
+        PowiadomienieDodane?.Invoke($"Dodano nową książkę: „{utworzonaOferta.Tytul}”.");
         return utworzonaOferta;
     }
 
     public void UsunOferte(string id)
     {
+        OfertaPodrecznika? usunietaOferta = null;
         lock (_blokada)
         {
             if (_zalogowanyStudent is null)
@@ -534,14 +537,23 @@ public sealed class SerwisGieldy : ISerwisGieldy
                 return;
             }
 
-            _oferty.RemoveAll(o => o.Id == id && o.Sprzedajacy.Id == _zalogowanyStudent.Id);
+            usunietaOferta = _oferty.FirstOrDefault(o => o.Id == id && o.Sprzedajacy.Id == _zalogowanyStudent.Id);
+            if (usunietaOferta is not null)
+            {
+                _oferty.Remove(usunietaOferta);
+            }
         }
 
         StanZmieniony?.Invoke();
+        if (usunietaOferta is not null)
+        {
+            PowiadomienieDodane?.Invoke($"Usunięto ofertę: „{usunietaOferta.Tytul}”.");
+        }
     }
 
     public bool ZarezerwujOferte(string id)
     {
+        string tytulOferty;
         lock (_blokada)
         {
             var oferta = _oferty.FirstOrDefault(o => o.Id == id);
@@ -551,9 +563,11 @@ public sealed class SerwisGieldy : ISerwisGieldy
             }
 
             oferta.CzyZarezerwowana = true;
+            tytulOferty = oferta.Tytul;
         }
 
         StanZmieniony?.Invoke();
+        PowiadomienieDodane?.Invoke($"Zarezerwowano książkę: „{tytulOferty}”.");
         return true;
     }
 
