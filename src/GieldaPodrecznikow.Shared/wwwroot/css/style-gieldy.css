@@ -1192,6 +1192,28 @@ textarea {
     margin-top: 4px;
 }
 
+.login-mode-switch {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.login-mode-switch button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.login-mode-switch button:hover {
+    text-decoration: underline;
+}
+
 .logged-in-status-box {
     display: flex;
     flex-direction: column;

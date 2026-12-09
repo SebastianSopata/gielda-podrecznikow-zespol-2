@@ -13,6 +13,7 @@ public interface ISerwisGieldy
     DaneSprzedajacego? AktualnyUzytkownik { get; }
     IReadOnlyList<DaneSprzedajacego> PobierzKontaTestowe();
     (bool Sukces, string? KomunikatBledu) Zaloguj(string email, string haslo);
+    (bool Sukces, string? KomunikatBledu) Zarejestruj(string imieNazwisko, string email, string haslo);
     void Wyloguj();
     bool CzyOfertaNalezyDoZalogowanego(OfertaPodrecznika oferta);
 
