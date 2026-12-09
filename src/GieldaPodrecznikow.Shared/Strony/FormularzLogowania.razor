@@ -3,7 +3,7 @@
 @inject ISerwisGieldy Gielda
 @inject NavigationManager Nawigacja
 
-<PageTitle>Logowanie — Giełda Podręczników</PageTitle>
+<PageTitle>@(_czyTrybRejestracji ? "Rejestracja" : "Logowanie") — Giełda Podręczników</PageTitle>
 
 <div class="subpage-container login-page-container">
 
@@ -11,17 +11,17 @@
     <div class="subpage-header">
         <div>
             <a class="back-link" href="">← Powrót na Rynek</a>
-            <h1>Logowanie</h1>
-            <p class="subpage-lead">
-                Zaloguj się, żeby wystawić podręcznik, napisać do sprzedającego albo zarezerwować książkę.
-            </p>
+            <h1>@(_czyTrybRejestracji ? "Rejestracja" : "Logowanie")</h1>
+            <p class="subpage-lead">@(_czyTrybRejestracji
+                ? "Utwórz konto, aby wystawiać podręczniki, pisać do sprzedających i rezerwować książki."
+                : "Zaloguj się, żeby wystawić podręcznik, napisać do sprzedającego albo zarezerwować książkę.")</p>
         </div>
     </div>
 
     <div class="login-grid">
 
         @* --- Formularz logowania --- *@
-        <section class="login-card" aria-label="Formularz logowania studenta">
+        <section class="login-card" aria-label="@(_czyTrybRejestracji ? "Formularz rejestracji" : "Formularz logowania studenta")">
 
             @if (Gielda.CzyZalogowany && Gielda.AktualnyUzytkownik is not null)
             {
@@ -49,64 +49,109 @@
                 <p class="switch-account-hint">Albo zaloguj się na inne konto:</p>
             }
 
-            <EditForm Model="_daneLogowania" OnValidSubmit="ZatwierdzLogowanie" class="login-form">
-                <DataAnnotationsValidator />
+            @if (_czyTrybRejestracji)
+            {
+                <EditForm Model="_daneRejestracji" OnValidSubmit="ZatwierdzRejestracje" class="login-form">
+                    <DataAnnotationsValidator />
 
-                @* Błąd złego hasła *@
-                @if (!string.IsNullOrWhiteSpace(_bladAutoryzacji))
-                {
-                    <div class="login-error-banner" role="alert">
-                        @_bladAutoryzacji
+                    @if (!string.IsNullOrWhiteSpace(_bladAutoryzacji))
+                    {
+                        <div class="login-error-banner" role="alert">@_bladAutoryzacji</div>
+                    }
+
+                    <div class="form-field">
+                        <label class="field-label" for="register-name">Imię i nazwisko *</label>
+                        <InputText id="register-name" class="field-input" @bind-Value="_daneRejestracji.ImieNazwisko" autocomplete="name" />
+                        <ValidationMessage For="() => _daneRejestracji.ImieNazwisko" class="field-error" />
                     </div>
-                }
 
-                <div class="form-field">
-                    <label class="field-label" for="login-email">Adres e-mail studenta *</label>
-                    <InputText id="login-email"
-                               type="email"
-                               class="field-input"
-                               @bind-Value="_daneLogowania.Email"
-                               placeholder="np. s180070@student.uken.krakow.pl"
-                               autocomplete="username" />
-                    <ValidationMessage For="() => _daneLogowania.Email" class="field-error" />
-                </div>
-
-                <div class="form-field">
-                    <label class="field-label" for="login-password">Hasło *</label>
-                    <div class="password-input-wrap">
-                        <InputText id="login-password"
-                                   type="@(_czyPokazacHaslo ? "text" : "password")"
-                                   class="field-input password-input"
-                                   @bind-Value="_daneLogowania.Haslo"
-                                   placeholder="Wpisz hasło (min. 6 znaków)"
-                                   autocomplete="current-password" />
-                        <button type="button"
-                                class="btn-toggle-password"
-                                @onclick="PrzelaczWidocznoscHasla">
-                            @(_czyPokazacHaslo ? "Ukryj" : "Pokaż")
-                        </button>
+                    <div class="form-field">
+                        <label class="field-label" for="register-email">Adres e-mail *</label>
+                        <InputText id="register-email" type="email" class="field-input" @bind-Value="_daneRejestracji.Email" placeholder="np. student@example.com" autocomplete="email" />
+                        <ValidationMessage For="() => _daneRejestracji.Email" class="field-error" />
                     </div>
-                    <ValidationMessage For="() => _daneLogowania.Haslo" class="field-error" />
-                </div>
 
-                <label class="checkbox-row">
-                    <InputCheckbox @bind-Value="_daneLogowania.ZapamietajSesje" />
-                    <span>Zapamiętaj mnie</span>
-                </label>
+                    <div class="form-field">
+                        <label class="field-label" for="register-password">Hasło *</label>
+                        <InputText id="register-password" type="@(_czyPokazacHaslo ? "text" : "password")" class="field-input" @bind-Value="_daneRejestracji.Haslo" autocomplete="new-password" />
+                        <ValidationMessage For="() => _daneRejestracji.Haslo" class="field-error" />
+                    </div>
 
-                <div class="login-submit-row">
-                    <button type="submit" class="btn-primary full-width-btn">
-                        Zaloguj się
-                    </button>
-                </div>
-            </EditForm>
+                    <div class="form-field">
+                        <label class="field-label" for="register-confirm-password">Powtórz hasło *</label>
+                        <InputText id="register-confirm-password" type="@(_czyPokazacHaslo ? "text" : "password")" class="field-input" @bind-Value="_daneRejestracji.PotwierdzenieHasla" autocomplete="new-password" />
+                        <ValidationMessage For="() => _daneRejestracji.PotwierdzenieHasla" class="field-error" />
+                    </div>
+
+                    <div class="login-submit-row">
+                        <button type="submit" class="btn-primary full-width-btn">Utwórz konto</button>
+                    </div>
+                    <div class="login-mode-switch">
+                        <span>Masz już konto?</span>
+                        <button type="button" @onclick="PrzelaczTrybRejestracji">Zaloguj się</button>
+                    </div>
+                </EditForm>
+            }
+            else
+            {
+                <EditForm Model="_daneLogowania" OnValidSubmit="ZatwierdzLogowanie" class="login-form">
+                    <DataAnnotationsValidator />
+
+                    @if (!string.IsNullOrWhiteSpace(_bladAutoryzacji))
+                    {
+                        <div class="login-error-banner" role="alert">@_bladAutoryzacji</div>
+                    }
+
+                    <div class="form-field">
+                        <label class="field-label" for="login-email">Adres e-mail studenta *</label>
+                        <InputText id="login-email"
+                                   type="email"
+                                   class="field-input"
+                                   @bind-Value="_daneLogowania.Email"
+                                   placeholder="np. s180070@student.uken.krakow.pl"
+                                   autocomplete="username" />
+                        <ValidationMessage For="() => _daneLogowania.Email" class="field-error" />
+                    </div>
+
+                    <div class="form-field">
+                        <label class="field-label" for="login-password">Hasło *</label>
+                        <div class="password-input-wrap">
+                            <InputText id="login-password"
+                                       type="@(_czyPokazacHaslo ? "text" : "password")"
+                                       class="field-input password-input"
+                                       @bind-Value="_daneLogowania.Haslo"
+                                       placeholder="Wpisz hasło (min. 6 znaków)"
+                                       autocomplete="current-password" />
+                            <button type="button"
+                                    class="btn-toggle-password"
+                                    @onclick="PrzelaczWidocznoscHasla">
+                                @(_czyPokazacHaslo ? "Ukryj" : "Pokaż")
+                            </button>
+                        </div>
+                        <ValidationMessage For="() => _daneLogowania.Haslo" class="field-error" />
+                    </div>
+
+                    <label class="checkbox-row">
+                        <InputCheckbox @bind-Value="_daneLogowania.ZapamietajSesje" />
+                        <span>Zapamiętaj mnie</span>
+                    </label>
+
+                    <div class="login-submit-row">
+                        <button type="submit" class="btn-primary full-width-btn">Zaloguj się</button>
+                    </div>
+                    <div class="login-mode-switch">
+                        <span>Nie masz konta?</span>
+                        <button type="button" @onclick="PrzelaczTrybRejestracji">Zarejestruj się</button>
+                    </div>
+                </EditForm>
+            }
         </section>
 
         @* --- Boczna ramka z gotowymi kontami do szybkiego przetestowania --- *@
         <aside class="demo-accounts-card" aria-label="Przykładowe konta">
             <h2>Szybkie logowanie (konta testowe)</h2>
             <p class="demo-card-desc">
-                Możesz kliknąć poniżej, żeby od razu zalogować się na jedno z przygotowanych kont (hasło do nich to <code>@SerwisGieldy.DomyslneHasloTestowe</code>), albo wpisać własny e-mail w formularzu obok.
+                Możesz kliknąć poniżej, żeby od razu zalogować się na jedno z przygotowanych kont (hasło do nich to <code>@SerwisGieldy.DomyslneHasloTestowe</code>), albo zalogować się na swoje zarejestrowane konto.
             </p>
 
             <div class="demo-accounts-list">
@@ -145,10 +190,18 @@
     public string? AdresPowrotny { get; set; }
 
     private readonly DaneLogowania _daneLogowania = new();
+    private readonly DaneRejestracji _daneRejestracji = new();
     private bool _czyPokazacHaslo;
+    private bool _czyTrybRejestracji;
     private string? _bladAutoryzacji;
 
     private void PrzelaczWidocznoscHasla() => _czyPokazacHaslo = !_czyPokazacHaslo;
+
+    private void PrzelaczTrybRejestracji()
+    {
+        _czyTrybRejestracji = !_czyTrybRejestracji;
+        _bladAutoryzacji = null;
+    }
 
     private void WypelnijFormularzKontem(DaneSprzedajacego konto)
     {
@@ -174,7 +227,26 @@
             return;
         }
 
-        // Jak w URL było ?powrot=wystaw, to po zalogowaniu przenosimy od razu tam
+        PrzejdzPoUwierzytelnieniu();
+    }
+
+    private void ZatwierdzRejestracje()
+    {
+        _bladAutoryzacji = null;
+
+        var wynik = Gielda.Zarejestruj(_daneRejestracji.ImieNazwisko, _daneRejestracji.Email, _daneRejestracji.Haslo);
+        if (!wynik.Sukces)
+        {
+            _bladAutoryzacji = wynik.KomunikatBledu;
+            return;
+        }
+
+        PrzejdzPoUwierzytelnieniu();
+    }
+
+    private void PrzejdzPoUwierzytelnieniu()
+    {
+        // Jak w URL było ?powrot=wystaw, to po uwierzytelnieniu przenosimy od razu tam
         var cel = !string.IsNullOrWhiteSpace(AdresPowrotny) && !AdresPowrotny.Contains("://")
             ? AdresPowrotny.TrimStart('/')
             : string.Empty;

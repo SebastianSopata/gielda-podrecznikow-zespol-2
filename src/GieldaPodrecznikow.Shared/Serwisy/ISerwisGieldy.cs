@@ -7,12 +7,14 @@ public interface ISerwisGieldy
 {
     // Event odpalany przy zmianach (np. po zalogowaniu albo dodaniu książki), żeby odświeżyć widok
     event Action? StanZmieniony;
+    event Action<string>? PowiadomienieDodane;
 
     // Logowanie i dane zalogowanego studenta
     bool CzyZalogowany { get; }
     DaneSprzedajacego? AktualnyUzytkownik { get; }
     IReadOnlyList<DaneSprzedajacego> PobierzKontaTestowe();
     (bool Sukces, string? KomunikatBledu) Zaloguj(string email, string haslo);
+    (bool Sukces, string? KomunikatBledu) Zarejestruj(string imieNazwisko, string email, string haslo);
     void Wyloguj();
     bool CzyOfertaNalezyDoZalogowanego(OfertaPodrecznika oferta);
 

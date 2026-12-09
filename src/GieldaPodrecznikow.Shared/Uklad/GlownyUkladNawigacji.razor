@@ -133,6 +133,15 @@
         @Body
     </main>
 
+    @if (!string.IsNullOrWhiteSpace(_powiadomienie))
+    {
+        <div class="activity-toast" role="status" aria-live="polite">
+            <span class="activity-toast-icon" aria-hidden="true">✓</span>
+            <span class="activity-toast-message">@_powiadomienie</span>
+            <button type="button" class="activity-toast-close" aria-label="Zamknij powiadomienie" @onclick="ZamknijPowiadomienie">×</button>
+        </div>
+    }
+
     @* --- Dolny pasek nawigacji na telefonie --- *@
     <nav class="mobile-bottom-nav" aria-label="Nawigacja mobilna">
         <NavLink class="bottom-nav-item" href="" Match="NavLinkMatch.All">
@@ -191,15 +200,52 @@
 @code {
     // Obsługa stanu menu mobilnego i wylogowania
     private bool _czyMenuMobilneOtwarte;
+    private string? _powiadomienie;
+    private CancellationTokenSource? _licznikPowiadomienia;
 
     private int LiczbaNieprzeczytanych => Gielda.PobierzLiczbeNieprzeczytanych();
 
     protected override void OnInitialized()
     {
         Gielda.StanZmieniony += OdswiezWidokPoZmianieStanu;
+        Gielda.PowiadomienieDodane += WyswietlPowiadomienie;
     }
 
     private void OdswiezWidokPoZmianieStanu() => InvokeAsync(StateHasChanged);
+
+    private void WyswietlPowiadomienie(string tresc) => _ = InvokeAsync(async () =>
+    {
+        _licznikPowiadomienia?.Cancel();
+        var licznik = new CancellationTokenSource();
+        _licznikPowiadomienia = licznik;
+        _powiadomienie = tresc;
+        StateHasChanged();
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), licznik.Token);
+            if (_licznikPowiadomienia == licznik)
+            {
+                _powiadomienie = null;
+                _licznikPowiadomienia = null;
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            licznik.Dispose();
+        }
+    });
+
+    private void ZamknijPowiadomienie()
+    {
+        _licznikPowiadomienia?.Cancel();
+        _licznikPowiadomienia = null;
+        _powiadomienie = null;
+    }
 
     private void PrzelaczMenuMobilne() => _czyMenuMobilneOtwarte = !_czyMenuMobilneOtwarte;
 
@@ -220,5 +266,7 @@
     public void Dispose()
     {
         Gielda.StanZmieniony -= OdswiezWidokPoZmianieStanu;
+        Gielda.PowiadomienieDodane -= WyswietlPowiadomienie;
+        _licznikPowiadomienia?.Cancel();
     }
 }

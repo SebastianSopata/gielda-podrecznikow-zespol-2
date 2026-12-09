@@ -59,7 +59,7 @@
                     </div>
                     <div class="my-offer-actions">
                         <a class="btn-secondary" href="@($"?oferta={Uri.EscapeDataString(oferta.Id)}")">Zobacz na rynku</a>
-                        <button type="button" class="btn-danger-outline" @onclick="() => UsunWybranaOferte(oferta.Id)">Usuń ofertę</button>
+                        <button type="button" class="btn-danger-outline" @onclick="() => OtworzPotwierdzenieUsuniecia(oferta.Id)">Usuń ofertę</button>
                     </div>
                 </article>
             }
@@ -67,8 +67,26 @@
     }
 </div>
 
+@if (_ofertaDoUsuniecia is not null)
+{
+    <div class="modal-backdrop" @onclick="AnulujUsuwanieOferty">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-offer-title" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h3 id="delete-offer-title">Czy na pewno chcesz usunąć ofertę?</h3>
+                <button type="button" class="icon-close-btn" aria-label="Zamknij okno" @onclick="AnulujUsuwanieOferty">✕</button>
+            </div>
+            <p class="modal-subtitle">Oferta „<strong>@_ofertaDoUsuniecia.Tytul</strong>” zostanie usunięta i nie będzie można jej przywrócić.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" @onclick="AnulujUsuwanieOferty">Anuluj</button>
+                <button type="button" class="btn-danger-outline" @onclick="PotwierdzUsuniecieOferty">Usuń ofertę</button>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     private IReadOnlyList<OfertaPodrecznika> _mojeOferty = [];
+    private OfertaPodrecznika? _ofertaDoUsuniecia;
 
     protected override void OnInitialized()
     {
@@ -85,7 +103,23 @@
         });
     }
 
-    private void UsunWybranaOferte(string id) => Gielda.UsunOferte(id);
+    private void OtworzPotwierdzenieUsuniecia(string id)
+    {
+        _ofertaDoUsuniecia = _mojeOferty.FirstOrDefault(oferta => oferta.Id == id);
+    }
+
+    private void AnulujUsuwanieOferty() => _ofertaDoUsuniecia = null;
+
+    private void PotwierdzUsuniecieOferty()
+    {
+        if (_ofertaDoUsuniecia is null)
+        {
+            return;
+        }
+
+        Gielda.UsunOferte(_ofertaDoUsuniecia.Id);
+        _ofertaDoUsuniecia = null;
+    }
 
     public void Dispose()
     {

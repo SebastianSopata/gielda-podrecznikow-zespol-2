@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using GieldaPodrecznikow.Shared.Modele;
 
 namespace GieldaPodrecznikow.Shared.Serwisy;
@@ -11,9 +13,11 @@ public sealed class SerwisGieldy : ISerwisGieldy
     private readonly List<OfertaPodrecznika> _oferty;
     private readonly List<WatekWiadomosci> _watkiWiadomosci;
     private readonly List<(DaneSprzedajacego Profil, string Haslo)> _kontaStudentow;
+    private readonly HashSet<string> _idsKontTestowych;
     private DaneSprzedajacego? _zalogowanyStudent;
 
     public event Action? StanZmieniony;
+    public event Action<string>? PowiadomienieDodane;
 
     // --- Stan logowania i lista kierunków do wyboru ---
     public bool CzyZalogowany => _zalogowanyStudent is not null;
@@ -63,6 +67,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
             (kontoMichal, DomyslneHasloTestowe),
             (kontoSebastian, DomyslneHasloTestowe)
         ];
+        _idsKontTestowych = _kontaStudentow.Select(k => k.Profil.Id).ToHashSet(StringComparer.Ordinal);
 
         // Inni studenci wystawiający książki na giełdzie
         var katarzyna = new DaneSprzedajacego
@@ -300,7 +305,10 @@ public sealed class SerwisGieldy : ISerwisGieldy
     {
         lock (_blokada)
         {
-            return _kontaStudentow.Select(k => k.Profil).ToList();
+            return _kontaStudentow
+                .Where(k => _idsKontTestowych.Contains(k.Profil.Id))
+                .Select(k => k.Profil)
+                .ToList();
         }
     }
 
@@ -318,35 +326,55 @@ public sealed class SerwisGieldy : ISerwisGieldy
             {
                 if (istniejaceKonto.Haslo != haslo)
                 {
-                    return (false, $"Złe hasło dla konta {czystyEmail}. (Podpowiedź: hasło testowe to {DomyslneHasloTestowe})");
+                    return (false, "Nieprawidłowy adres e-mail lub hasło.");
                 }
 
                 _zalogowanyStudent = istniejaceKonto.Profil;
             }
             else
             {
-                // Jak ktoś wpisze nowy e-mail, to tworzymy mu tymczasowe konto na podstawie początku maila
-                var nazwaPrzedMalpa = czystyEmail.Split('@')[0]
-                    .Replace('.', ' ')
-                    .Replace('_', ' ');
-                var sformatowanaNazwa = string.Join(' ',
-                    nazwaPrzedMalpa.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                        .Select(slowo => char.ToUpperInvariant(slowo[0]) + slowo[1..]));
-
-                var noweKonto = new DaneSprzedajacego
-                {
-                    Id = $"student-{Guid.NewGuid():N}"[..14],
-                    ImieNazwisko = string.IsNullOrWhiteSpace(sformatowanaNazwa) ? "Student" : sformatowanaNazwa,
-                    EmailUczelniany = czystyEmail,
-                    DataDolaczeniaOpis = "grudzień 2026",
-                    Lokalizacja = "Kraków",
-                    SredniaOcena = 5.0,
-                    LiczbaOgloszen = 0
-                };
-
-                _kontaStudentow.Add((noweKonto, haslo));
-                _zalogowanyStudent = noweKonto;
+                return (false, "Nie znaleziono konta z tym adresem e-mail. Zarejestruj się, aby utworzyć konto.");
             }
+        }
+
+        StanZmieniony?.Invoke();
+        return (true, null);
+    }
+
+    public (bool Sukces, string? KomunikatBledu) Zarejestruj(string imieNazwisko, string email, string haslo)
+    {
+        var czysteImieNazwisko = imieNazwisko?.Trim() ?? string.Empty;
+        var czystyEmail = email?.Trim() ?? string.Empty;
+
+        if (czysteImieNazwisko.Length is < 2 or > 100
+            || !new EmailAddressAttribute().IsValid(czystyEmail)
+            || string.IsNullOrEmpty(haslo)
+            || haslo.Length < 6)
+        {
+            return (false, "Uzupełnij poprawnie wszystkie wymagane pola.");
+        }
+
+        DaneSprzedajacego noweKonto;
+        lock (_blokada)
+        {
+            if (_kontaStudentow.Any(k => string.Equals(k.Profil.EmailUczelniany, czystyEmail, StringComparison.OrdinalIgnoreCase)))
+            {
+                return (false, "Konto z tym adresem e-mail już istnieje.");
+            }
+
+            noweKonto = new DaneSprzedajacego
+            {
+                Id = $"student-{Guid.NewGuid():N}"[..14],
+                ImieNazwisko = czysteImieNazwisko,
+                EmailUczelniany = czystyEmail,
+                DataDolaczeniaOpis = DateTime.Now.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("pl-PL")),
+                Lokalizacja = "Kraków",
+                SredniaOcena = 5.0,
+                LiczbaOgloszen = 0
+            };
+
+            _kontaStudentow.Add((noweKonto, haslo));
+            _zalogowanyStudent = noweKonto;
         }
 
         StanZmieniony?.Invoke();
@@ -495,11 +523,13 @@ public sealed class SerwisGieldy : ISerwisGieldy
         }
 
         StanZmieniony?.Invoke();
+        PowiadomienieDodane?.Invoke($"Dodano nową książkę: „{utworzonaOferta.Tytul}”.");
         return utworzonaOferta;
     }
 
     public void UsunOferte(string id)
     {
+        OfertaPodrecznika? usunietaOferta = null;
         lock (_blokada)
         {
             if (_zalogowanyStudent is null)
@@ -507,14 +537,23 @@ public sealed class SerwisGieldy : ISerwisGieldy
                 return;
             }
 
-            _oferty.RemoveAll(o => o.Id == id && o.Sprzedajacy.Id == _zalogowanyStudent.Id);
+            usunietaOferta = _oferty.FirstOrDefault(o => o.Id == id && o.Sprzedajacy.Id == _zalogowanyStudent.Id);
+            if (usunietaOferta is not null)
+            {
+                _oferty.Remove(usunietaOferta);
+            }
         }
 
         StanZmieniony?.Invoke();
+        if (usunietaOferta is not null)
+        {
+            PowiadomienieDodane?.Invoke($"Usunięto ofertę: „{usunietaOferta.Tytul}”.");
+        }
     }
 
     public bool ZarezerwujOferte(string id)
     {
+        string tytulOferty;
         lock (_blokada)
         {
             var oferta = _oferty.FirstOrDefault(o => o.Id == id);
@@ -524,9 +563,11 @@ public sealed class SerwisGieldy : ISerwisGieldy
             }
 
             oferta.CzyZarezerwowana = true;
+            tytulOferty = oferta.Tytul;
         }
 
         StanZmieniony?.Invoke();
+        PowiadomienieDodane?.Invoke($"Zarezerwowano książkę: „{tytulOferty}”.");
         return true;
     }
 
