@@ -1,0 +1,224 @@
+@* Główny układ aplikacji - trzyma górny pasek na PC oraz menu i dolny pasek na telefonie *@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject ISerwisGieldy Gielda
+@inject NavigationManager Nawigacja
+
+<div class="app-shell">
+
+    @* --- Górny pasek nawigacji --- *@
+    <header class="topbar">
+        <div class="topbar-left">
+            <a class="brand-link" href="">
+                <span class="brand-title">Giełda Podręczników</span>
+            </a>
+
+            @* Zakładki widoczne na komputerze *@
+            <nav class="desktop-nav" aria-label="Nawigacja główna">
+                <NavLink class="nav-tab" href="" Match="NavLinkMatch.All">Rynek</NavLink>
+                <NavLink class="nav-tab" href="moje-ogloszenia">Moje Ogłoszenia</NavLink>
+                <NavLink class="nav-tab" href="wiadomosci">
+                    <span>Wiadomości</span>
+                    @if (LiczbaNieprzeczytanych > 0)
+                    {
+                        <span class="nav-badge">@LiczbaNieprzeczytanych</span>
+                    }
+                </NavLink>
+            </nav>
+        </div>
+
+        @* Prawa strona: wystawianie oferty + logowanie albo profil *@
+        <div class="topbar-right">
+            <a class="btn-sell-desktop" href="wystaw">
+                <span aria-hidden="true">+</span>
+                <span>Wystaw podręcznik</span>
+            </a>
+
+            @if (Gielda.CzyZalogowany && Gielda.AktualnyUzytkownik is not null)
+            {
+                <a class="user-menu-btn" href="profil" title="Przejdź do profilu">
+                    <span class="avatar-circle small" aria-hidden="true">@Gielda.AktualnyUzytkownik.Inicjaly</span>
+                    <span class="user-menu-name">@Gielda.AktualnyUzytkownik.SkroconaNazwa</span>
+                    <span class="caret" aria-hidden="true">▾</span>
+                </a>
+                <button type="button"
+                        class="btn-logout-topbar"
+                        title="Wyloguj się"
+                        @onclick="WylogujUzytkownika">
+                    Wyloguj się
+                </button>
+            }
+            else
+            {
+                <a class="btn-login-topbar" href="logowanie">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                        <polyline points="10 17 15 12 10 7" />
+                        <line x1="15" y1="12" x2="3" y2="12" />
+                    </svg>
+                    <span>Zaloguj się</span>
+                </a>
+            }
+
+            @* Przycisk otwierający boczne menu na telefonie *@
+            <button type="button"
+                    class="mobile-menu-btn"
+                    aria-label="Otwórz menu"
+                    aria-expanded="@_czyMenuMobilneOtwarte"
+                    @onclick="PrzelaczMenuMobilne">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    @* --- Wysuwane menu boczne (tylko wersja mobilna) --- *@
+    @if (_czyMenuMobilneOtwarte)
+    {
+        <div class="mobile-drawer-backdrop" @onclick="ZamknijMenuMobilne">
+            <div class="mobile-drawer" @onclick:stopPropagation="true">
+                <div class="mobile-drawer-header">
+                    @if (Gielda.CzyZalogowany && Gielda.AktualnyUzytkownik is not null)
+                    {
+                        <div class="mobile-drawer-user">
+                            <span class="avatar-circle">@Gielda.AktualnyUzytkownik.Inicjaly</span>
+                            <div>
+                                <div class="mobile-drawer-name">@Gielda.AktualnyUzytkownik.ImieNazwisko</div>
+                                <div class="mobile-drawer-sub">@Gielda.AktualnyUzytkownik.EmailUczelniany</div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mobile-drawer-user">
+                            <span class="avatar-circle">?</span>
+                            <div>
+                                <div class="mobile-drawer-name">Gość</div>
+                                <div class="mobile-drawer-sub">Niezalogowany</div>
+                            </div>
+                        </div>
+                    }
+                    <button type="button" class="icon-close-btn" aria-label="Zamknij menu" @onclick="ZamknijMenuMobilne">✕</button>
+                </div>
+
+                <nav class="mobile-drawer-links">
+                    <NavLink class="drawer-link" href="" Match="NavLinkMatch.All" @onclick="ZamknijMenuMobilne">Rynek ofert</NavLink>
+                    <NavLink class="drawer-link" href="wystaw" @onclick="ZamknijMenuMobilne">+ Wystaw podręcznik</NavLink>
+                    <NavLink class="drawer-link" href="moje-ogloszenia" @onclick="ZamknijMenuMobilne">Moje ogłoszenia</NavLink>
+                    <NavLink class="drawer-link" href="wiadomosci" @onclick="ZamknijMenuMobilne">Wiadomości (@LiczbaNieprzeczytanych)</NavLink>
+
+                    @if (Gielda.CzyZalogowany)
+                    {
+                        <NavLink class="drawer-link" href="profil" @onclick="ZamknijMenuMobilne">Profil studenta</NavLink>
+                        <button type="button" class="drawer-link drawer-logout-btn" @onclick="WylogujIZamknijMenu">
+                            Wyloguj się
+                        </button>
+                    }
+                    else
+                    {
+                        <NavLink class="drawer-link drawer-login-highlight" href="logowanie" @onclick="ZamknijMenuMobilne">
+                            Zaloguj się
+                        </NavLink>
+                    }
+                </nav>
+            </div>
+        </div>
+    }
+
+    @* --- Miejsce, w które ładuje się zawartość wybranej podstrony --- *@
+    <main class="app-main">
+        @Body
+    </main>
+
+    @* --- Dolny pasek nawigacji na telefonie --- *@
+    <nav class="mobile-bottom-nav" aria-label="Nawigacja mobilna">
+        <NavLink class="bottom-nav-item" href="" Match="NavLinkMatch.All">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 10.5L12 3l9 7.5" />
+                <path d="M5 9.5V20h14V9.5" />
+            </svg>
+            <span>Rynek</span>
+        </NavLink>
+
+        <NavLink class="bottom-nav-item" href="wiadomosci">
+            <span class="bottom-nav-icon-wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                @if (LiczbaNieprzeczytanych > 0)
+                {
+                    <span class="bottom-nav-dot">@LiczbaNieprzeczytanych</span>
+                }
+            </span>
+            <span>Wiadomości</span>
+        </NavLink>
+
+        <NavLink class="bottom-nav-item" href="moje-ogloszenia">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            </svg>
+            <span>Ogłoszenia</span>
+        </NavLink>
+
+        @if (Gielda.CzyZalogowany)
+        {
+            <NavLink class="bottom-nav-item" href="profil">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+                </svg>
+                <span>Profil</span>
+            </NavLink>
+        }
+        else
+        {
+            <NavLink class="bottom-nav-item" href="logowanie">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                    <polyline points="10 17 15 12 10 7" />
+                    <line x1="15" y1="12" x2="3" y2="12" />
+                </svg>
+                <span>Zaloguj</span>
+            </NavLink>
+        }
+    </nav>
+</div>
+
+@code {
+    // Obsługa stanu menu mobilnego i wylogowania
+    private bool _czyMenuMobilneOtwarte;
+
+    private int LiczbaNieprzeczytanych => Gielda.PobierzLiczbeNieprzeczytanych();
+
+    protected override void OnInitialized()
+    {
+        Gielda.StanZmieniony += OdswiezWidokPoZmianieStanu;
+    }
+
+    private void OdswiezWidokPoZmianieStanu() => InvokeAsync(StateHasChanged);
+
+    private void PrzelaczMenuMobilne() => _czyMenuMobilneOtwarte = !_czyMenuMobilneOtwarte;
+
+    private void ZamknijMenuMobilne() => _czyMenuMobilneOtwarte = false;
+
+    private void WylogujUzytkownika()
+    {
+        Gielda.Wyloguj();
+        Nawigacja.NavigateTo("");
+    }
+
+    private void WylogujIZamknijMenu()
+    {
+        _czyMenuMobilneOtwarte = false;
+        WylogujUzytkownika();
+    }
+
+    public void Dispose()
+    {
+        Gielda.StanZmieniony -= OdswiezWidokPoZmianieStanu;
+    }
+}

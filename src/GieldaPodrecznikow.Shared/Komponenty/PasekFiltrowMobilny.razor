@@ -1,0 +1,81 @@
+@* Pasek trzech szybkich filtrów wyświetlany na telefonie pod wyszukiwarką *@
+
+<div class="mobile-filter-bar" aria-label="Szybkie filtry mobilne">
+
+    @* Listy rozwijane: Kierunek, Rok studiów i Stan *@
+    <select class="mobile-filter-pill"
+            aria-label="Kierunek"
+            value="@Filtr.KierunekStudiow"
+            @onchange="ZmienionoKierunek">
+        <option value="@FiltrOfert.OpcjaWszystkieKierunki">Kierunek</option>
+        @foreach (var kierunek in KierunkiStudiow)
+        {
+            <option value="@kierunek">@kierunek</option>
+        }
+    </select>
+
+    <select class="mobile-filter-pill"
+            aria-label="Rok studiów"
+            value="@(Filtr.RokStudiow?.ToString() ?? string.Empty)"
+            @onchange="ZmienionoRokStudiow">
+        <option value="">Rok studiów</option>
+        <option value="1">Rok 1</option>
+        <option value="2">Rok 2</option>
+        <option value="3">Rok 3</option>
+        <option value="4">Rok 4</option>
+        <option value="5">Rok 5</option>
+    </select>
+
+    <select class="mobile-filter-pill"
+            aria-label="Stan podręcznika"
+            value="@(Filtr.WybranyStan?.ToString() ?? string.Empty)"
+            @onchange="ZmienionoStan">
+        <option value="">Stan</option>
+        <option value="@StanPodrecznika.Nowy">Nowy</option>
+        <option value="@StanPodrecznika.Dobry">Dobry</option>
+        <option value="@StanPodrecznika.Uzywany">Używany</option>
+    </select>
+
+    @* Przycisk resetowania, jak coś jest wybrane *@
+    @if (Filtr.CzySaAktywneFiltry)
+    {
+        <button type="button" class="mobile-filter-reset" @onclick="ResetujFiltry">
+            Wyczyść
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public FiltrOfert Filtr { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> KierunkiStudiow { get; set; } = [];
+
+    [Parameter]
+    public EventCallback PoZmianieFiltra { get; set; }
+
+    private Task ZmienionoKierunek(ChangeEventArgs e)
+    {
+        Filtr.KierunekStudiow = e.Value?.ToString() ?? FiltrOfert.OpcjaWszystkieKierunki;
+        return PoZmianieFiltra.InvokeAsync();
+    }
+
+    private Task ZmienionoRokStudiow(ChangeEventArgs e)
+    {
+        Filtr.RokStudiow = int.TryParse(e.Value?.ToString(), out var rok) ? rok : null;
+        return PoZmianieFiltra.InvokeAsync();
+    }
+
+    private Task ZmienionoStan(ChangeEventArgs e)
+    {
+        Filtr.WybranyStan = Enum.TryParse<StanPodrecznika>(e.Value?.ToString(), out var stan) ? stan : null;
+        return PoZmianieFiltra.InvokeAsync();
+    }
+
+    private Task ResetujFiltry()
+    {
+        Filtr.WyczyscFiltry();
+        return PoZmianieFiltra.InvokeAsync();
+    }
+}

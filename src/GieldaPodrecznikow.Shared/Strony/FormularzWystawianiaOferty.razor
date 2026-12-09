@@ -1,0 +1,208 @@
+@* Formularz dodawania nowego ogłoszenia z książką (/wystaw) *@
+@page "/wystaw"
+@implements IDisposable
+@inject ISerwisGieldy Gielda
+@inject NavigationManager Nawigacja
+
+<PageTitle>Wystaw podręcznik — Giełda Podręczników</PageTitle>
+
+<div class="subpage-container">
+
+    <div class="subpage-header">
+        <div>
+            <a class="back-link" href="">← Powrót na Rynek</a>
+            <h1>Dodaj nową ofertę podręcznika</h1>
+            <p class="subpage-lead">Uzupełnij dane książki, którą chcesz odsprzedać.</p>
+        </div>
+    </div>
+
+    @if (!Gielda.CzyZalogowany)
+    {
+        @* Jak użytkownik nie jest zalogowany, prosimy najpierw o logowanie *@
+        <div class="empty-offers-card">
+            <h3>Zaloguj się, żeby wystawić podręcznik</h3>
+            <p>Musisz być zalogowany na swoje konto, żeby inni studenci mogli do Ciebie napisać w sprawie książki.</p>
+            <a class="btn-primary" href="logowanie?powrot=wystaw">Przejdź do logowania</a>
+        </div>
+    }
+    else
+    {
+        @* Główny formularz z podglądem okładki po lewej i polami po prawej *@
+        <EditForm Model="_nowaOferta" OnValidSubmit="ZapiszNowaOferte" class="create-offer-form">
+            <DataAnnotationsValidator />
+
+            <div class="create-offer-grid">
+
+                @* Wgrywanie zdjęcia okładki *@
+                <div class="cover-upload-panel">
+                    <span class="field-label">Zdjęcie okładki</span>
+
+                    <div class="cover-dropzone">
+                        @if (!string.IsNullOrWhiteSpace(_nowaOferta.WlasneZdjecieOkladkiDataUrl))
+                        {
+                            <img src="@_nowaOferta.WlasneZdjecieOkladkiDataUrl" alt="Podgląd okładki" class="cover-preview-img" />
+                        }
+                        else
+                        {
+                            <div class="cover-dropzone-placeholder">
+                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                                    <circle cx="8.5" cy="8.5" r="1.5" />
+                                    <polyline points="21 15 16 10 5 21" />
+                                </svg>
+                                <span>Dodaj zdjęcie okładki</span>
+                                <small>JPG lub PNG, maks. 2 MB (opcjonalnie)</small>
+                            </div>
+                        }
+                    </div>
+
+                    <label class="btn-secondary upload-btn-label">
+                        <span>Wybierz zdjęcie z dysku</span>
+                        <InputFile OnChange="WczytajZdjecieOkladki" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+                    </label>
+
+                    @if (!string.IsNullOrWhiteSpace(_bladWgrywaniaZdjecia))
+                    {
+                        <div class="field-error">@_bladWgrywaniaZdjecia</div>
+                    }
+                </div>
+
+                @* Pola tekstowe i wybór stanu *@
+                <div class="form-fields-column">
+                    <div class="form-field">
+                        <label class="field-label" for="offer-title">Tytuł podręcznika *</label>
+                        <InputText id="offer-title" class="field-input" @bind-Value="_nowaOferta.Tytul" placeholder="np. Analiza Matematyczna" />
+                        <ValidationMessage For="() => _nowaOferta.Tytul" class="field-error" />
+                    </div>
+
+                    <div class="form-field">
+                        <label class="field-label" for="offer-author">Autor *</label>
+                        <InputText id="offer-author" class="field-input" @bind-Value="_nowaOferta.Autor" placeholder="np. Michał Gewert" />
+                        <ValidationMessage For="() => _nowaOferta.Autor" class="field-error" />
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="form-field">
+                            <label class="field-label" for="offer-field">Kierunek *</label>
+                            <InputSelect id="offer-field" class="field-input" @bind-Value="_nowaOferta.KierunekStudiow">
+                                @foreach (var kierunek in Gielda.DostepneKierunkiStudiow)
+                                {
+                                    <option value="@kierunek">@kierunek</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => _nowaOferta.KierunekStudiow" class="field-error" />
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="offer-subject">Przedmiot *</label>
+                            <InputText id="offer-subject" class="field-input" @bind-Value="_nowaOferta.Przedmiot" placeholder="np. Fizyka, ASD" />
+                            <ValidationMessage For="() => _nowaOferta.Przedmiot" class="field-error" />
+                        </div>
+                    </div>
+
+                    <div class="form-row-3">
+                        <div class="form-field">
+                            <label class="field-label" for="offer-price">Cena (PLN) *</label>
+                            <InputNumber id="offer-price" class="field-input" @bind-Value="_nowaOferta.CenaPln" />
+                            <ValidationMessage For="() => _nowaOferta.CenaPln" class="field-error" />
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="offer-semester">Semestr *</label>
+                            <InputNumber id="offer-semester" class="field-input" @bind-Value="_nowaOferta.Semestr" />
+                            <ValidationMessage For="() => _nowaOferta.Semestr" class="field-error" />
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="offer-year">Rok wydania</label>
+                            <InputNumber id="offer-year" class="field-input" @bind-Value="_nowaOferta.RokWydania" />
+                            <ValidationMessage For="() => _nowaOferta.RokWydania" class="field-error" />
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <span class="field-label">Stan książki *</span>
+                        <div class="inline-radio-group" role="radiogroup" aria-label="Stan książki">
+                            @foreach (var stan in Enum.GetValues<StanPodrecznika>())
+                            {
+                                <label class="radio-pill @(_nowaOferta.Stan == stan ? "active" : string.Empty)">
+                                    <input type="radio"
+                                           name="create-condition"
+                                           checked="@(_nowaOferta.Stan == stan)"
+                                           @onchange="() => _nowaOferta.Stan = stan" />
+                                    <span>@stan.NaPolskaEtykiete()</span>
+                                </label>
+                            }
+                        </div>
+                        <ValidationMessage For="() => _nowaOferta.Stan" class="field-error" />
+                    </div>
+
+                    <div class="form-field">
+                        <label class="field-label" for="offer-description">Opis *</label>
+                        <InputTextArea id="offer-description"
+                                       class="field-textarea"
+                                       rows="4"
+                                       @bind-Value="_nowaOferta.Opis"
+                                       placeholder="Napisz w jakim stanie jest książka i gdzie można się umówić na odbiór (np. na Podchorążych albo wysyłka)..." />
+                        <ValidationMessage For="() => _nowaOferta.Opis" class="field-error" />
+                    </div>
+
+                    <div class="form-actions">
+                        <a class="btn-secondary" href="">Anuluj</a>
+                        <button type="submit" class="btn-primary">Wystaw ofertę</button>
+                    </div>
+                </div>
+            </div>
+        </EditForm>
+    }
+</div>
+
+@code {
+    // Obsługa konwersji wgranego zdjęcia na Base64 i dodania ogłoszenia
+    private readonly DaneNowejOferty _nowaOferta = new();
+    private string? _bladWgrywaniaZdjecia;
+
+    protected override void OnInitialized()
+    {
+        Gielda.StanZmieniony += OdswiezWidok;
+    }
+
+    private void OdswiezWidok() => InvokeAsync(StateHasChanged);
+
+    private async Task WczytajZdjecieOkladki(InputFileChangeEventArgs e)
+    {
+        _bladWgrywaniaZdjecia = null;
+        var plik = e.File;
+        const long maksRozmiarBajty = 2 * 1024 * 1024;
+
+        if (plik.Size > maksRozmiarBajty)
+        {
+            _bladWgrywaniaZdjecia = "Za duży plik (maksymalnie 2 MB).";
+            return;
+        }
+
+        try
+        {
+            await using var strumien = plik.OpenReadStream(maksRozmiarBajty);
+            using var bufor = new MemoryStream();
+            await strumien.CopyToAsync(bufor);
+            var base64 = Convert.ToBase64String(bufor.ToArray());
+            _nowaOferta.WlasneZdjecieOkladkiDataUrl = $"data:{plik.ContentType};base64,{base64}";
+        }
+        catch
+        {
+            _bladWgrywaniaZdjecia = "Nie udało się wczytać zdjęcia. Spróbuj wybrać inny plik JPG/PNG.";
+        }
+    }
+
+    private void ZapiszNowaOferte()
+    {
+        var utworzona = Gielda.DodajOferte(_nowaOferta);
+        Nawigacja.NavigateTo($"?oferta={Uri.EscapeDataString(utworzona.Id)}");
+    }
+
+    public void Dispose()
+    {
+        Gielda.StanZmieniony -= OdswiezWidok;
+    }
+}

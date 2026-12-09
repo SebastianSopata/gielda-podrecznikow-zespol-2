@@ -1,0 +1,356 @@
+@* Prawy panel ze szczegółami wybranej książki, danymi sprzedającego i okienkami zakupu / wiadomości *@
+@inject ISerwisGieldy Gielda
+
+@if (Oferta is null)
+{
+    @* Wyświetlane, kiedy żadna książka nie jest wybrana (np. brak wyników z filtra) *@
+    <section class="detail-empty-state">
+        <h3>Wybierz podręcznik z listy</h3>
+        <p>Kliknij dowolne ogłoszenie po lewej, żeby zobaczyć opis i kontakt do sprzedającego.</p>
+    </section>
+}
+else
+{
+    <section class="detail-panel" aria-label="Szczegóły wybranej oferty">
+
+        @* Przycisk powrotu na listę (widoczny tylko na telefonie) *@
+        @if (PokazMobilnyPrzyciskPowrotu)
+        {
+            <div class="mobile-detail-topbar">
+                <button type="button" class="btn-back-mobile" @onclick="PoKliknieciuPowrotu">
+                    ← Powrót do listy ofert
+                </button>
+            </div>
+        }
+
+        @* --- Duża okładka i podstawowe informacje o książce --- *@
+        <div class="detail-hero">
+            <OkladkaPodrecznika Oferta="Oferta" Rozmiar="duza" />
+
+            <dl class="detail-specs">
+                <div class="detail-spec-row">
+                    <dt>Tytuł:</dt>
+                    <dd class="detail-title-value">@Oferta.Tytul</dd>
+                </div>
+                <div class="detail-spec-row">
+                    <dt>Autor:</dt>
+                    <dd>@Oferta.Autor</dd>
+                </div>
+                <div class="detail-spec-row">
+                    <dt>Wydział/Kierunek:</dt>
+                    <dd>@Oferta.EtykietaPrzedmiotISemestr</dd>
+                </div>
+                <div class="detail-spec-row">
+                    <dt>Stan:</dt>
+                    <dd class="detail-condition-value">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v16H4.5A2.5 2.5 0 0 0 2 21.5v-16zm11-2.5h6.5A2.5 2.5 0 0 1 22 5.5v16a2.5 2.5 0 0 0-2.5-2.5H13V3z" />
+                        </svg>
+                        <span>@Oferta.Stan.NaPolskaEtykiete()</span>
+                    </dd>
+                </div>
+                <div class="detail-spec-row">
+                    <dt>Cena:</dt>
+                    <dd class="detail-price-value">
+                        <span>@($"{Oferta.CenaPln:0}") PLN</span>
+                        <span class="price-verified-badge" title="Sprawdzone ogłoszenie">✓</span>
+                    </dd>
+                </div>
+            </dl>
+        </div>
+
+        @* --- Opis wpisany przez sprzedającego --- *@
+        <div class="detail-section">
+            <h2 class="detail-section-title">Szczegóły</h2>
+            <div class="detail-card">
+                <p class="detail-description">@Oferta.Opis</p>
+                <div class="detail-meta-chips">
+                    <span class="meta-chip">Kierunek: @Oferta.KierunekStudiow</span>
+                    <span class="meta-chip">Wydawnictwo: @Oferta.Wydawnictwo</span>
+                    <span class="meta-chip">Rok wydania: @Oferta.RokWydania</span>
+                </div>
+            </div>
+        </div>
+
+        @* --- Rozwijana sekcja "O sprzedającym" i przyciski kontaktu / zakupu --- *@
+        <div class="detail-card seller-card">
+            <button type="button"
+                    class="seller-card-header"
+                    aria-expanded="@_czyKartaSprzedajacegoRozwinieta"
+                    @onclick="PrzelaczKarteSprzedajacego">
+                <span>O sprzedającym</span>
+                <span class="chevron @(_czyKartaSprzedajacegoRozwinieta ? "open" : string.Empty)" aria-hidden="true">⌄</span>
+            </button>
+
+            @if (_czyKartaSprzedajacegoRozwinieta)
+            {
+                <div class="seller-card-body">
+                    <div class="seller-avatar-row">
+                        <span class="avatar-circle large" aria-hidden="true">@Oferta.Sprzedajacy.Inicjaly</span>
+                        <div>
+                            <div class="seller-avatar-name">@Oferta.Sprzedajacy.ImieNazwisko</div>
+                            <div class="seller-avatar-sub">Konto studenckie</div>
+                        </div>
+                    </div>
+
+                    <div class="seller-info-rows">
+                        <div class="seller-info-row">
+                            <span class="seller-label">Nazwa sprzedającego</span>
+                            <span class="seller-value">@Oferta.Sprzedajacy.ImieNazwisko</span>
+                        </div>
+                        <div class="seller-info-row">
+                            <span class="seller-label">Data dołączenia</span>
+                            <span class="seller-value">@Oferta.Sprzedajacy.DataDolaczeniaOpis</span>
+                        </div>
+                        <div class="seller-info-row">
+                            <span class="seller-label">Lokalizacja</span>
+                            <span class="seller-value">@Oferta.Sprzedajacy.Lokalizacja</span>
+                        </div>
+                        <div class="seller-info-row">
+                            <span class="seller-label">Ocena</span>
+                            <span class="seller-value seller-rating">
+                                <span class="star" aria-hidden="true">★</span>
+                                <span>@Oferta.Sprzedajacy.SredniaOcena.ToString("0.0")</span>
+                                <span class="star" aria-hidden="true">★</span>
+                            </span>
+                        </div>
+                        <div class="seller-info-row">
+                            <span class="seller-label">Liczba ogłoszeń</span>
+                            <span class="seller-value">@Oferta.Sprzedajacy.LiczbaOgloszen</span>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_komunikatSukcesu))
+                    {
+                        <div class="status-banner" role="status">@_komunikatSukcesu</div>
+                    }
+
+                    @* Jak ktoś nie jest zalogowany i kliknie kup/napisz, pokazujemy link do logowania *@
+                    @if (_pokazProsbeOLogowanie && !Gielda.CzyZalogowany)
+                    {
+                        <div class="login-required-banner" role="alert">
+                            <span>Musisz się zalogować, żeby napisać wiadomość albo zarezerwować książkę.</span>
+                            <a class="btn-primary btn-compact" href="@AdresLogowaniaZPowrotem">Zaloguj się</a>
+                        </div>
+                    }
+
+                    <div class="seller-actions">
+                        @if (Gielda.CzyOfertaNalezyDoZalogowanego(Oferta))
+                        {
+                            <a class="btn-secondary full-width" href="moje-ogloszenia">
+                                Zarządzaj tym ogłoszeniem
+                            </a>
+                        }
+                        else
+                        {
+                            <button type="button"
+                                    class="btn-secondary"
+                                    @onclick="OtworzOknoWiadomosci">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                </svg>
+                                <span>Wyślij wiadomość</span>
+                            </button>
+
+                            <button type="button"
+                                    class="btn-primary"
+                                    disabled="@Oferta.CzyZarezerwowana"
+                                    @onclick="OtworzOknoZakupu">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <circle cx="9" cy="21" r="1" />
+                                    <circle cx="20" cy="21" r="1" />
+                                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                                </svg>
+                                <span>@(Oferta.CzyZarezerwowana ? "Zarezerwowano" : "Kup teraz")</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
+    @* --- Okienko wysyłania wiadomości do sprzedającego --- *@
+    @if (_czyOknoWiadomosciOtwarte)
+    {
+        <div class="modal-backdrop" @onclick="ZamknijOknaModalne">
+            <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="msg-modal-title" @onclick:stopPropagation="true">
+                <div class="modal-header">
+                    <h3 id="msg-modal-title">Napisz do sprzedającego</h3>
+                    <button type="button" class="icon-close-btn" aria-label="Zamknij okno" @onclick="ZamknijOknaModalne">✕</button>
+                </div>
+                <p class="modal-subtitle">
+                    Ogłoszenie: <strong>@Oferta.Tytul</strong> (@($"{Oferta.CenaPln:0}") PLN) • @Oferta.Sprzedajacy.ImieNazwisko
+                </p>
+                <div class="form-field">
+                    <label class="field-label" for="quick-msg-input">Wiadomość</label>
+                    <textarea id="quick-msg-input"
+                              class="field-textarea"
+                              rows="4"
+                              @bind="_szkicWiadomosci"
+                              placeholder="Zapytaj o odbiór na uczelni albo wysyłkę..."></textarea>
+                    @if (!string.IsNullOrWhiteSpace(_bladWiadomosci))
+                    {
+                        <div class="field-error">@_bladWiadomosci</div>
+                    }
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" @onclick="ZamknijOknaModalne">Anuluj</button>
+                    <button type="button" class="btn-primary" @onclick="ZatwierdzWyslanieWiadomosci">Wyślij wiadomość</button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* --- Okienko potwierdzenia zakupu / rezerwacji --- *@
+    @if (_czyOknoZakupuOtwarte)
+    {
+        <div class="modal-backdrop" @onclick="ZamknijOknaModalne">
+            <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="buy-modal-title" @onclick:stopPropagation="true">
+                <div class="modal-header">
+                    <h3 id="buy-modal-title">Potwierdź zakup podręcznika</h3>
+                    <button type="button" class="icon-close-btn" aria-label="Zamknij okno" @onclick="ZamknijOknaModalne">✕</button>
+                </div>
+                <div class="buy-summary-box">
+                    <div><strong>@Oferta.Tytul</strong></div>
+                    <div class="buy-summary-meta">@Oferta.Autor • Stan: @Oferta.Stan.NaPolskaEtykiete()</div>
+                    <div class="buy-summary-price">Cena: <strong>@($"{Oferta.CenaPln:0}") PLN</strong></div>
+                </div>
+                <div class="form-field">
+                    <span class="field-label">Sposób odbioru</span>
+                    <div class="delivery-options">
+                        <label class="delivery-option">
+                            <input type="radio"
+                                   name="delivery-method"
+                                   checked="@(_wybranaDostawa == "kampus")"
+                                   @onchange='() => _wybranaDostawa = "kampus"' />
+                            <span>Odbiór osobisty (@Oferta.Sprzedajacy.Lokalizacja) — 0 PLN</span>
+                        </label>
+                        <label class="delivery-option">
+                            <input type="radio"
+                                   name="delivery-method"
+                                   checked="@(_wybranaDostawa == "paczkomat")"
+                                   @onchange='() => _wybranaDostawa = "paczkomat"' />
+                            <span>Paczkomat InPost — 12 PLN</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" @onclick="ZamknijOknaModalne">Anuluj</button>
+                    <button type="button" class="btn-primary" @onclick="ZatwierdzZakupPodrecznika">Potwierdź i zarezerwuj</button>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    // Obsługa przycisków i okienek modalnych
+    [Parameter]
+    public OfertaPodrecznika? Oferta { get; set; }
+
+    [Parameter]
+    public bool PokazMobilnyPrzyciskPowrotu { get; set; }
+
+    [Parameter]
+    public EventCallback PoKliknieciuPowrotu { get; set; }
+
+    private bool _czyKartaSprzedajacegoRozwinieta = true;
+    private bool _czyOknoWiadomosciOtwarte;
+    private bool _czyOknoZakupuOtwarte;
+    private bool _pokazProsbeOLogowanie;
+    private string _szkicWiadomosci = string.Empty;
+    private string? _bladWiadomosci;
+    private string _wybranaDostawa = "kampus";
+    private string? _komunikatSukcesu;
+    private string? _ostatnieIdOferty;
+
+    private string AdresLogowaniaZPowrotem =>
+        Oferta is null ? "logowanie" : $"logowanie?powrot={Uri.EscapeDataString($"?oferta={Oferta.Id}")}";
+
+    protected override void OnParametersSet()
+    {
+        if (Oferta?.Id != _ostatnieIdOferty)
+        {
+            _ostatnieIdOferty = Oferta?.Id;
+            _komunikatSukcesu = null;
+            _pokazProsbeOLogowanie = false;
+            _czyOknoWiadomosciOtwarte = false;
+            _czyOknoZakupuOtwarte = false;
+            _bladWiadomosci = null;
+        }
+    }
+
+    private void PrzelaczKarteSprzedajacego() =>
+        _czyKartaSprzedajacegoRozwinieta = !_czyKartaSprzedajacegoRozwinieta;
+
+    private void OtworzOknoWiadomosci()
+    {
+        if (Oferta is null) return;
+
+        if (!Gielda.CzyZalogowany)
+        {
+            _pokazProsbeOLogowanie = true;
+            return;
+        }
+
+        _pokazProsbeOLogowanie = false;
+        _szkicWiadomosci = $"Cześć! Czy „{Oferta.Tytul}” jest jeszcze aktualna?";
+        _bladWiadomosci = null;
+        _czyOknoWiadomosciOtwarte = true;
+    }
+
+    private void OtworzOknoZakupu()
+    {
+        if (!Gielda.CzyZalogowany)
+        {
+            _pokazProsbeOLogowanie = true;
+            return;
+        }
+
+        _pokazProsbeOLogowanie = false;
+        _wybranaDostawa = "kampus";
+        _czyOknoZakupuOtwarte = true;
+    }
+
+    private void ZamknijOknaModalne()
+    {
+        _czyOknoWiadomosciOtwarte = false;
+        _czyOknoZakupuOtwarte = false;
+        _bladWiadomosci = null;
+    }
+
+    private void ZatwierdzWyslanieWiadomosci()
+    {
+        if (Oferta is null) return;
+
+        if (string.IsNullOrWhiteSpace(_szkicWiadomosci) || _szkicWiadomosci.Trim().Length < 3)
+        {
+            _bladWiadomosci = "Wpisz treść wiadomości (min. 3 znaki).";
+            return;
+        }
+
+        Gielda.WyslijWiadomoscDoOferty(Oferta.Id, _szkicWiadomosci);
+        _czyOknoWiadomosciOtwarte = false;
+        _komunikatSukcesu = $"Wysłano wiadomość do {Oferta.Sprzedajacy.ImieNazwisko} (sprawdź zakładkę Wiadomości).";
+    }
+
+    private void ZatwierdzZakupPodrecznika()
+    {
+        if (Oferta is null) return;
+
+        if (Gielda.ZarezerwujOferte(Oferta.Id))
+        {
+            var opisDostawy = _wybranaDostawa == "kampus"
+                ? $"odbiór osobisty ({Oferta.Sprzedajacy.Lokalizacja})"
+                : "wysyłka Paczkomatem (+12 PLN)";
+
+            Gielda.WyslijWiadomoscDoOferty(
+                Oferta.Id,
+                $"Hej, kliknąłem(am) Kup teraz przy „{Oferta.Tytul}” ({opisDostawy}). Daj znać kiedy pasuje się złapać!");
+
+            _czyOknoZakupuOtwarte = false;
+            _komunikatSukcesu = $"Książka zarezerwowana ({opisDostawy}). Poszła wiadomość do sprzedającego.";
+        }
+    }
+}

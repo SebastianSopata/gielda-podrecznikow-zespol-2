@@ -1,0 +1,190 @@
+@* Podstrona z formularzem logowania (/logowanie) i wyborem gotowych kont do testów *@
+@page "/logowanie"
+@inject ISerwisGieldy Gielda
+@inject NavigationManager Nawigacja
+
+<PageTitle>Logowanie — Giełda Podręczników</PageTitle>
+
+<div class="subpage-container login-page-container">
+
+    @* Nagłówek i powrót na główną *@
+    <div class="subpage-header">
+        <div>
+            <a class="back-link" href="">← Powrót na Rynek</a>
+            <h1>Logowanie</h1>
+            <p class="subpage-lead">
+                Zaloguj się, żeby wystawić podręcznik, napisać do sprzedającego albo zarezerwować książkę.
+            </p>
+        </div>
+    </div>
+
+    <div class="login-grid">
+
+        @* --- Formularz logowania --- *@
+        <section class="login-card" aria-label="Formularz logowania studenta">
+
+            @if (Gielda.CzyZalogowany && Gielda.AktualnyUzytkownik is not null)
+            {
+                @* Info, jeśli ktoś wszedł na /logowanie będąc już zalogowanym *@
+                <div class="logged-in-status-box">
+                    <div class="seller-avatar-row">
+                        <span class="avatar-circle xl">@Gielda.AktualnyUzytkownik.Inicjaly</span>
+                        <div>
+                            <div class="logged-in-badge">Zalogowano</div>
+                            <h2>@Gielda.AktualnyUzytkownik.ImieNazwisko</h2>
+                            <p class="subpage-lead">@Gielda.AktualnyUzytkownik.EmailUczelniany • @Gielda.AktualnyUzytkownik.Lokalizacja</p>
+                        </div>
+                    </div>
+
+                    <div class="logged-in-actions">
+                        <a class="btn-primary" href="">Wróć na Rynek</a>
+                        <a class="btn-secondary" href="wystaw">+ Wystaw podręcznik</a>
+                        <button type="button" class="btn-danger-outline" @onclick="WylogujObecneKonto">
+                            Wyloguj się
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="login-divider" />
+                <p class="switch-account-hint">Albo zaloguj się na inne konto:</p>
+            }
+
+            <EditForm Model="_daneLogowania" OnValidSubmit="ZatwierdzLogowanie" class="login-form">
+                <DataAnnotationsValidator />
+
+                @* Błąd złego hasła *@
+                @if (!string.IsNullOrWhiteSpace(_bladAutoryzacji))
+                {
+                    <div class="login-error-banner" role="alert">
+                        @_bladAutoryzacji
+                    </div>
+                }
+
+                <div class="form-field">
+                    <label class="field-label" for="login-email">Adres e-mail studenta *</label>
+                    <InputText id="login-email"
+                               type="email"
+                               class="field-input"
+                               @bind-Value="_daneLogowania.Email"
+                               placeholder="np. s180070@student.uken.krakow.pl"
+                               autocomplete="username" />
+                    <ValidationMessage For="() => _daneLogowania.Email" class="field-error" />
+                </div>
+
+                <div class="form-field">
+                    <label class="field-label" for="login-password">Hasło *</label>
+                    <div class="password-input-wrap">
+                        <InputText id="login-password"
+                                   type="@(_czyPokazacHaslo ? "text" : "password")"
+                                   class="field-input password-input"
+                                   @bind-Value="_daneLogowania.Haslo"
+                                   placeholder="Wpisz hasło (min. 6 znaków)"
+                                   autocomplete="current-password" />
+                        <button type="button"
+                                class="btn-toggle-password"
+                                @onclick="PrzelaczWidocznoscHasla">
+                            @(_czyPokazacHaslo ? "Ukryj" : "Pokaż")
+                        </button>
+                    </div>
+                    <ValidationMessage For="() => _daneLogowania.Haslo" class="field-error" />
+                </div>
+
+                <label class="checkbox-row">
+                    <InputCheckbox @bind-Value="_daneLogowania.ZapamietajSesje" />
+                    <span>Zapamiętaj mnie</span>
+                </label>
+
+                <div class="login-submit-row">
+                    <button type="submit" class="btn-primary full-width-btn">
+                        Zaloguj się
+                    </button>
+                </div>
+            </EditForm>
+        </section>
+
+        @* --- Boczna ramka z gotowymi kontami do szybkiego przetestowania --- *@
+        <aside class="demo-accounts-card" aria-label="Przykładowe konta">
+            <h2>Szybkie logowanie (konta testowe)</h2>
+            <p class="demo-card-desc">
+                Możesz kliknąć poniżej, żeby od razu zalogować się na jedno z przygotowanych kont (hasło do nich to <code>@SerwisGieldy.DomyslneHasloTestowe</code>), albo wpisać własny e-mail w formularzu obok.
+            </p>
+
+            <div class="demo-accounts-list">
+                @foreach (var konto in Gielda.PobierzKontaTestowe())
+                {
+                    <div class="demo-account-item">
+                        <div class="demo-account-info">
+                            <span class="avatar-circle">@konto.Inicjaly</span>
+                            <div>
+                                <strong>@konto.ImieNazwisko</strong>
+                                <div class="demo-account-email">@konto.EmailUczelniany</div>
+                            </div>
+                        </div>
+                        <div class="demo-account-buttons">
+                            <button type="button"
+                                    class="btn-secondary btn-compact"
+                                    @onclick="() => WypelnijFormularzKontem(konto)">
+                                Wpisz w formularz
+                            </button>
+                            <button type="button"
+                                    class="btn-primary btn-compact"
+                                    @onclick="() => ZalogujNatychmiastKontem(konto)">
+                                Zaloguj
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </aside>
+    </div>
+</div>
+
+@code {
+    // Obsługa wysyłki formularza i powrotu na poprzednią stronę
+    [SupplyParameterFromQuery(Name = "powrot")]
+    public string? AdresPowrotny { get; set; }
+
+    private readonly DaneLogowania _daneLogowania = new();
+    private bool _czyPokazacHaslo;
+    private string? _bladAutoryzacji;
+
+    private void PrzelaczWidocznoscHasla() => _czyPokazacHaslo = !_czyPokazacHaslo;
+
+    private void WypelnijFormularzKontem(DaneSprzedajacego konto)
+    {
+        _bladAutoryzacji = null;
+        _daneLogowania.Email = konto.EmailUczelniany;
+        _daneLogowania.Haslo = SerwisGieldy.DomyslneHasloTestowe;
+    }
+
+    private void ZalogujNatychmiastKontem(DaneSprzedajacego konto)
+    {
+        WypelnijFormularzKontem(konto);
+        ZatwierdzLogowanie();
+    }
+
+    private void ZatwierdzLogowanie()
+    {
+        _bladAutoryzacji = null;
+
+        var wynik = Gielda.Zaloguj(_daneLogowania.Email, _daneLogowania.Haslo);
+        if (!wynik.Sukces)
+        {
+            _bladAutoryzacji = wynik.KomunikatBledu;
+            return;
+        }
+
+        // Jak w URL było ?powrot=wystaw, to po zalogowaniu przenosimy od razu tam
+        var cel = !string.IsNullOrWhiteSpace(AdresPowrotny) && !AdresPowrotny.Contains("://")
+            ? AdresPowrotny.TrimStart('/')
+            : string.Empty;
+
+        Nawigacja.NavigateTo(cel);
+    }
+
+    private void WylogujObecneKonto()
+    {
+        _bladAutoryzacji = null;
+        Gielda.Wyloguj();
+    }
+}

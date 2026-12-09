@@ -1,0 +1,47 @@
+@* Pojedynczy kafelek z książką na liście ogłoszeń *@
+
+<button type="button"
+        class="offer-card @(CzyWybrana ? "selected" : string.Empty)"
+        aria-pressed="@CzyWybrana"
+        @onclick="() => PoKliknieciu.InvokeAsync(Oferta)">
+
+    @* Miniatura okładki po lewej *@
+    <OkladkaPodrecznika Oferta="Oferta" Rozmiar="miniatura" />
+
+    @* Tytuł, autor, stan i cena *@
+    <div class="offer-card-body">
+        <div class="offer-card-title-row">
+            <span class="offer-card-title">@Oferta.Tytul</span>
+            @if (Oferta.CzyZarezerwowana)
+            {
+                <span class="badge-reserved">Zarezerwowano</span>
+            }
+        </div>
+
+        <div class="offer-card-meta">Autor: @Oferta.Autor</div>
+        <div class="offer-card-meta">@Oferta.KierunekStudiow</div>
+
+        <div class="offer-card-footer">
+            <span class="offer-card-condition">Stan: @Oferta.Stan.NaPolskaEtykiete()</span>
+            <span class="offer-card-price">@($"{Oferta.CenaPln:0}") PLN</span>
+        </div>
+
+        @* Na telefonie pokazujemy jeszcze ocenę sprzedającego i kiedy dodano *@
+        <div class="offer-card-mobile-extra">
+            <span>★ @Oferta.Sprzedajacy.SredniaOcena.ToString("0.0")</span>
+            <span>•</span>
+            <span>@Oferta.EtykietaDatyDodania</span>
+        </div>
+    </div>
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public OfertaPodrecznika Oferta { get; set; } = default!;
+
+    [Parameter]
+    public bool CzyWybrana { get; set; }
+
+    [Parameter]
+    public EventCallback<OfertaPodrecznika> PoKliknieciu { get; set; }
+}
