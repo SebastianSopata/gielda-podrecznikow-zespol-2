@@ -1,0 +1,76 @@
+@* Podstrona profilu zalogowanego studenta (/profil) *@
+@page "/profil"
+@implements IDisposable
+@inject ISerwisGieldy Gielda
+@inject NavigationManager Nawigacja
+
+<PageTitle>Profil — Giełda Podręczników</PageTitle>
+
+<div class="subpage-container">
+
+    <div class="subpage-header">
+        <div>
+            <a class="back-link" href="">← Powrót na Rynek</a>
+            <h1>Profil studenta</h1>
+            <p class="subpage-lead">Dane Twojego konta i skróty do ogłoszeń.</p>
+        </div>
+    </div>
+
+    @if (!Gielda.CzyZalogowany || Gielda.AktualnyUzytkownik is null)
+    {
+        <div class="empty-offers-card">
+            <h3>Nie jesteś zalogowany</h3>
+            <p>Zaloguj się, żeby zobaczyć swój profil.</p>
+            <a class="btn-primary" href="logowanie?powrot=profil">Zaloguj się</a>
+        </div>
+    }
+    else
+    {
+        @* Karta z danymi użytkownika i przyciskami akcji *@
+        <div class="profile-card">
+            <div class="profile-hero">
+                <span class="avatar-circle xl">@Gielda.AktualnyUzytkownik.Inicjaly</span>
+                <div>
+                    <h2>@Gielda.AktualnyUzytkownik.ImieNazwisko</h2>
+                    <p>@Gielda.AktualnyUzytkownik.EmailUczelniany • @Gielda.AktualnyUzytkownik.Lokalizacja</p>
+                    <p>Na giełdzie od: @Gielda.AktualnyUzytkownik.DataDolaczeniaOpis</p>
+                    <div class="profile-rating">
+                        <span class="star">★</span>
+                        <strong>@Gielda.AktualnyUzytkownik.SredniaOcena.ToString("0.0")</strong>
+                        <span>• Wystawione książki: @Gielda.PobierzMojeOferty().Count</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-quick-actions">
+                <a class="btn-primary" href="wystaw">+ Wystaw podręcznik</a>
+                <a class="btn-secondary" href="moje-ogloszenia">Moje ogłoszenia</a>
+                <a class="btn-secondary" href="wiadomosci">Wiadomości</a>
+                <a class="btn-secondary" href="logowanie">Zmień konto</a>
+                <button type="button" class="btn-danger-outline" @onclick="WylogujZProfilu">
+                    Wyloguj się
+                </button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Gielda.StanZmieniony += OdswiezWidok;
+    }
+
+    private void OdswiezWidok() => InvokeAsync(StateHasChanged);
+
+    private void WylogujZProfilu()
+    {
+        Gielda.Wyloguj();
+        Nawigacja.NavigateTo("");
+    }
+
+    public void Dispose()
+    {
+        Gielda.StanZmieniony -= OdswiezWidok;
+    }
+}

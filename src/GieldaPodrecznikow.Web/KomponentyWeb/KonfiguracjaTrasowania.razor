@@ -1,0 +1,23 @@
+@* Router łączący adresy URL (np. /logowanie, /wystaw) ze stronami z projektu Shared *@
+
+<Router AppAssembly="typeof(StartAplikacjiWeb).Assembly"
+        AdditionalAssemblies="new[] { typeof(GieldaPodrecznikow.Shared.Strony.StronaGlownaRynek).Assembly }">
+
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(GlownyUkladNawigacji)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1, h2" />
+    </Found>
+
+    @* Wyświetlane jak ktoś wpisze zły adres URL *@
+    <NotFound>
+        <LayoutView Layout="typeof(GlownyUkladNawigacji)">
+            <div class="subpage-container">
+                <div class="empty-offers-card">
+                    <h3>Nie ma takiej strony</h3>
+                    <p>Sprawdź wpisany adres albo wróć na stronę główną.</p>
+                    <a class="btn-primary" href="">Wróć na Rynek</a>
+                </div>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>

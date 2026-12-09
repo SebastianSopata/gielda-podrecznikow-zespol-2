@@ -1,0 +1,161 @@
+@* Zakładka "Wiadomości" (/wiadomosci) - czat ze sprzedającymi książki *@
+@page "/wiadomosci"
+@implements IDisposable
+@inject ISerwisGieldy Gielda
+
+<PageTitle>Wiadomości — Giełda Podręczników</PageTitle>
+
+<div class="subpage-container messages-page">
+
+    <div class="subpage-header">
+        <div>
+            <a class="back-link" href="">← Powrót na Rynek</a>
+            <h1>Wiadomości</h1>
+            <p class="subpage-lead">Twoje rozmowy w sprawie odbioru i wysyłki podręczników.</p>
+        </div>
+    </div>
+
+    @if (!Gielda.CzyZalogowany)
+    {
+        @* Info o konieczności zalogowania *@
+        <div class="empty-offers-card">
+            <h3>Zaloguj się, żeby odczytać wiadomości</h3>
+            <p>Czat jest dostępny po zalogowaniu na konto studenckie.</p>
+            <a class="btn-primary" href="logowanie?powrot=wiadomosci">Przejdź do logowania</a>
+        </div>
+    }
+    else if (_watki.Count == 0)
+    {
+        @* Brak rozpoczętych konwersacji *@
+        <div class="empty-offers-card">
+            <h3>Brak wiadomości</h3>
+            <p>Wybierz książkę na Rynku i kliknij „Wyślij wiadomość”, żeby zagadać do sprzedającego.</p>
+            <a class="btn-primary" href="">Przeglądaj oferty</a>
+        </div>
+    }
+    else
+    {
+        @* Lewa kolumna z listą rozmów + prawe okno czatu *@
+        <div class="messages-layout">
+
+            <aside class="thread-list" aria-label="Lista rozmów">
+                @foreach (var watek in _watki)
+                {
+                    var ostatniaWiadomosc = watek.Wiadomosci.LastOrDefault();
+                    <button type="button"
+                            class="thread-item @(_aktywnyWatek?.Id == watek.Id ? "active" : string.Empty)"
+                            @onclick="() => WybierzWatek(watek)">
+                        <div class="thread-item-top">
+                            <strong>@watek.RozmowcaImieNazwisko</strong>
+                            @if (watek.MaNieprzeczytane)
+                            {
+                                <span class="unread-dot" aria-label="Nieprzeczytane"></span>
+                            }
+                        </div>
+                        <div class="thread-offer-ref">@watek.TytulOferty • @($"{watek.CenaOfertyPln:0}") PLN</div>
+                        @if (ostatniaWiadomosc is not null)
+                        {
+                            <div class="thread-preview">@ostatniaWiadomosc.Tresc</div>
+                        }
+                    </button>
+                }
+            </aside>
+
+            <section class="chat-panel">
+                @if (_aktywnyWatek is not null)
+                {
+                    <div class="chat-header">
+                        <div>
+                            <h2>@_aktywnyWatek.RozmowcaImieNazwisko</h2>
+                            <p>@_aktywnyWatek.TytulOferty • @($"{_aktywnyWatek.CenaOfertyPln:0}") PLN • @_aktywnyWatek.RozmowcaLokalizacja</p>
+                        </div>
+                        <a class="btn-secondary" href="@($"?oferta={Uri.EscapeDataString(_aktywnyWatek.OfertaId)}")">Zobacz ofertę</a>
+                    </div>
+
+                    <div class="chat-messages">
+                        @foreach (var wiadomosc in _aktywnyWatek.Wiadomosci)
+                        {
+                            <div class="chat-bubble @(wiadomosc.CzyWyslanaPrzezZalogowanego ? "outgoing" : "incoming")">
+                                <div class="chat-bubble-text">@wiadomosc.Tresc</div>
+                                <div class="chat-bubble-time">@wiadomosc.DataWyslania.ToString("HH:mm")</div>
+                            </div>
+                        }
+                    </div>
+
+                    <form class="chat-composer" @onsubmit="WyslijOdpowiedz">
+                        <input type="text"
+                               class="field-input"
+                               placeholder="Napisz wiadomość..."
+                               aria-label="Treść wiadomości"
+                               @bind="_trescOdpowiedzi"
+                               @bind:event="oninput" />
+                        <button type="submit" class="btn-primary">Wyślij</button>
+                    </form>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    // Przełączanie rozmów i dopisywanie nowych wiadomości
+    private IReadOnlyList<WatekWiadomosci> _watki = [];
+    private WatekWiadomosci? _aktywnyWatek;
+    private string _trescOdpowiedzi = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        Gielda.StanZmieniony += ObsluzZmiane;
+        PrzeladujWatki();
+    }
+
+    private void ObsluzZmiane()
+    {
+        InvokeAsync(() =>
+        {
+            PrzeladujWatki();
+            StateHasChanged();
+        });
+    }
+
+    private void PrzeladujWatki()
+    {
+        _watki = Gielda.PobierzWatkiWiadomosci();
+        if (_watki.Count == 0)
+        {
+            _aktywnyWatek = null;
+            return;
+        }
+
+        if (_aktywnyWatek is null || _watki.All(w => w.Id != _aktywnyWatek.Id))
+        {
+            _aktywnyWatek = _watki[0];
+        }
+        else
+        {
+            _aktywnyWatek = _watki.First(w => w.Id == _aktywnyWatek.Id);
+        }
+    }
+
+    private void WybierzWatek(WatekWiadomosci watek)
+    {
+        _aktywnyWatek = watek;
+        Gielda.OznaczWatekJakoPrzeczytany(watek.Id);
+    }
+
+    private void WyslijOdpowiedz()
+    {
+        if (_aktywnyWatek is null || string.IsNullOrWhiteSpace(_trescOdpowiedzi))
+        {
+            return;
+        }
+
+        Gielda.WyslijWiadomoscWWatku(_aktywnyWatek.Id, _trescOdpowiedzi);
+        _trescOdpowiedzi = string.Empty;
+    }
+
+    public void Dispose()
+    {
+        Gielda.StanZmieniony -= ObsluzZmiane;
+    }
+}

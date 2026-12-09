@@ -1,0 +1,94 @@
+@* Zakładka "Moje Ogłoszenia" (/moje-ogloszenia) - lista książek wystawionych z zalogowanego konta *@
+@page "/moje-ogloszenia"
+@implements IDisposable
+@inject ISerwisGieldy Gielda
+
+<PageTitle>Moje Ogłoszenia — Giełda Podręczników</PageTitle>
+
+<div class="subpage-container">
+
+    <div class="subpage-header">
+        <div>
+            <a class="back-link" href="">← Powrót na Rynek</a>
+            <h1>Moje Ogłoszenia</h1>
+            <p class="subpage-lead">Tutaj widzisz książki, które aktualnie masz wystawione na sprzedaż.</p>
+        </div>
+        @if (Gielda.CzyZalogowany)
+        {
+            <a class="btn-primary" href="wystaw">+ Wystaw podręcznik</a>
+        }
+    </div>
+
+    @if (!Gielda.CzyZalogowany)
+    {
+        @* Widok dla niezalogowanego *@
+        <div class="empty-offers-card">
+            <h3>Zaloguj się, żeby zobaczyć swoje ogłoszenia</h3>
+            <p>Po zalogowaniu pojawią się tu wszystkie Twoje wystawione książki.</p>
+            <a class="btn-primary" href="logowanie?powrot=moje-ogloszenia">Przejdź do logowania</a>
+        </div>
+    }
+    else if (_mojeOferty.Count == 0)
+    {
+        @* Brak dodanych książek *@
+        <div class="empty-offers-card">
+            <h3>Nie masz jeszcze żadnych ogłoszeń</h3>
+            <p>Masz podręcznik z poprzedniego semestru? Wystaw go, może komuś z młodszego rocznika się przyda.</p>
+            <a class="btn-primary" href="wystaw">Wystaw pierwszą ofertę</a>
+        </div>
+    }
+    else
+    {
+        @* Lista własnych ogłoszeń *@
+        <div class="my-offers-grid">
+            @foreach (var oferta in _mojeOferty)
+            {
+                <article class="my-offer-card">
+                    <OkladkaPodrecznika Oferta="oferta" Rozmiar="miniatura" />
+                    <div class="my-offer-info">
+                        <h3>@oferta.Tytul</h3>
+                        <p class="my-offer-meta">@oferta.Autor • @oferta.KierunekStudiow (Semestr @oferta.Semestr)</p>
+                        <div class="my-offer-tags">
+                            <span class="meta-chip">Stan: @oferta.Stan.NaPolskaEtykiete()</span>
+                            <span class="meta-chip price">@($"{oferta.CenaPln:0}") PLN</span>
+                            @if (oferta.CzyZarezerwowana)
+                            {
+                                <span class="badge-reserved">Zarezerwowano</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="my-offer-actions">
+                        <a class="btn-secondary" href="@($"?oferta={Uri.EscapeDataString(oferta.Id)}")">Zobacz na rynku</a>
+                        <button type="button" class="btn-danger-outline" @onclick="() => UsunWybranaOferte(oferta.Id)">Usuń ofertę</button>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<OfertaPodrecznika> _mojeOferty = [];
+
+    protected override void OnInitialized()
+    {
+        Gielda.StanZmieniony += ObsluzZmiane;
+        _mojeOferty = Gielda.PobierzMojeOferty();
+    }
+
+    private void ObsluzZmiane()
+    {
+        InvokeAsync(() =>
+        {
+            _mojeOferty = Gielda.PobierzMojeOferty();
+            StateHasChanged();
+        });
+    }
+
+    private void UsunWybranaOferte(string id) => Gielda.UsunOferte(id);
+
+    public void Dispose()
+    {
+        Gielda.StanZmieniony -= ObsluzZmiane;
+    }
+}

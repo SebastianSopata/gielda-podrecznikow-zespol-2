@@ -1,0 +1,203 @@
+@* Boczny panel z filtrami po lewej stronie (widok na komputer) *@
+
+<aside class="filter-sidebar" aria-label="Filtry ofert">
+
+    @* Wybór kierunku *@
+    <div class="filter-group">
+        <label class="filter-label" for="filter-field">Kierunek</label>
+        <select id="filter-field"
+                class="filter-select"
+                value="@Filtr.KierunekStudiow"
+                @onchange="ZmienionoKierunek">
+            <option value="@FiltrOfert.OpcjaWszystkieKierunki">Wszystkie kierunki</option>
+            @foreach (var kierunek in KierunkiStudiow)
+            {
+                <option value="@kierunek">@kierunek</option>
+            }
+        </select>
+    </div>
+
+    @* Zakres ceny (podwójny suwak + pola do wpisania kwoty) *@
+    <div class="filter-group">
+        <label class="filter-label">Cena</label>
+        <div class="dual-range-wrap" aria-label="Zakres ceny w złotych">
+            <div class="dual-range-track"></div>
+            <div class="dual-range-fill" style="left: @ProcentMin%; right: @(100 - ProcentMax)%;"></div>
+            <input type="range"
+                   class="dual-range-input"
+                   min="0"
+                   max="200"
+                   step="5"
+                   value="@Filtr.CenaMinimalna"
+                   aria-label="Cena minimalna"
+                   @oninput="ZmienionoSuwakMin" />
+            <input type="range"
+                   class="dual-range-input"
+                   min="0"
+                   max="200"
+                   step="5"
+                   value="@Filtr.CenaMaksymalna"
+                   aria-label="Cena maksymalna"
+                   @oninput="ZmienionoSuwakMax" />
+        </div>
+
+        <div class="price-inputs-row">
+            <input type="number"
+                   class="price-input"
+                   min="0"
+                   max="200"
+                   value="@Filtr.CenaMinimalna"
+                   aria-label="Cena od"
+                   @onchange="ZmienionoLiczbeMin" />
+            <div class="price-max-wrap">
+                <input type="number"
+                       class="price-input"
+                       min="0"
+                       max="200"
+                       value="@Filtr.CenaMaksymalna"
+                       aria-label="Cena do"
+                       @onchange="ZmienionoLiczbeMax" />
+                <span class="price-currency">PLN</span>
+            </div>
+        </div>
+    </div>
+
+    @* Przyciski radio ze stanem książki *@
+    <div class="filter-group">
+        <span class="filter-label">Stan</span>
+        <div class="condition-radio-grid" role="radiogroup" aria-label="Stan podręcznika">
+            <label class="radio-option">
+                <input type="radio"
+                       name="desktop-condition"
+                       checked="@(Filtr.WybranyStan is null)"
+                       @onchange="() => UstawStan(null)" />
+                <span>Wszystkie</span>
+            </label>
+            <label class="radio-option">
+                <input type="radio"
+                       name="desktop-condition"
+                       checked="@(Filtr.WybranyStan == StanPodrecznika.Nowy)"
+                       @onchange="() => UstawStan(StanPodrecznika.Nowy)" />
+                <span>Nowy</span>
+            </label>
+            <label class="radio-option">
+                <input type="radio"
+                       name="desktop-condition"
+                       checked="@(Filtr.WybranyStan == StanPodrecznika.Dobry)"
+                       @onchange="() => UstawStan(StanPodrecznika.Dobry)" />
+                <span>Dobry</span>
+            </label>
+            <label class="radio-option">
+                <input type="radio"
+                       name="desktop-condition"
+                       checked="@(Filtr.WybranyStan == StanPodrecznika.Uzywany)"
+                       @onchange="() => UstawStan(StanPodrecznika.Uzywany)" />
+                <span>Używany</span>
+            </label>
+        </div>
+    </div>
+
+    @* Sortowanie i przycisk czyszczenia filtrów *@
+    <div class="filter-group">
+        <label class="filter-label" for="filter-sort">Sortuj wyniki</label>
+        <select id="filter-sort"
+                class="filter-select"
+                value="@Filtr.Sortowanie"
+                @onchange="ZmienionoSortowanie">
+            <option value="@OpcjaSortowaniaOfert.Najnowsze">Najnowsze</option>
+            <option value="@OpcjaSortowaniaOfert.CenaRosnaco">Cena: rosnąco</option>
+            <option value="@OpcjaSortowaniaOfert.CenaMalejaco">Cena: malejąco</option>
+            <option value="@OpcjaSortowaniaOfert.NajwyzszaOcenaSprzedajacego">Ocena sprzedającego</option>
+        </select>
+    </div>
+
+    @if (Filtr.CzySaAktywneFiltry)
+    {
+        <button type="button" class="btn-reset-filters" @onclick="ResetujFiltry">
+            Wyczyść filtry
+        </button>
+    }
+</aside>
+
+@code {
+    // Metody reagujące na zmianę kontrolek w filtrach
+    [Parameter, EditorRequired]
+    public FiltrOfert Filtr { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> KierunkiStudiow { get; set; } = [];
+
+    [Parameter]
+    public EventCallback PoZmianieFiltra { get; set; }
+
+    private int ProcentMin => (int)Math.Clamp(Filtr.CenaMinimalna / 200m * 100m, 0, 100);
+    private int ProcentMax => (int)Math.Clamp(Filtr.CenaMaksymalna / 200m * 100m, 0, 100);
+
+    private Task ZmienionoKierunek(ChangeEventArgs e)
+    {
+        Filtr.KierunekStudiow = e.Value?.ToString() ?? FiltrOfert.OpcjaWszystkieKierunki;
+        return PoZmianieFiltra.InvokeAsync();
+    }
+
+    private Task ZmienionoSuwakMin(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out var wartosc))
+        {
+            Filtr.CenaMinimalna = Math.Clamp(wartosc, 0, Filtr.CenaMaksymalna);
+            return PoZmianieFiltra.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task ZmienionoSuwakMax(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out var wartosc))
+        {
+            Filtr.CenaMaksymalna = Math.Clamp(wartosc, Filtr.CenaMinimalna, 200);
+            return PoZmianieFiltra.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task ZmienionoLiczbeMin(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out var wartosc))
+        {
+            Filtr.CenaMinimalna = Math.Clamp(wartosc, 0, Filtr.CenaMaksymalna);
+            return PoZmianieFiltra.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task ZmienionoLiczbeMax(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out var wartosc))
+        {
+            Filtr.CenaMaksymalna = Math.Clamp(wartosc, Filtr.CenaMinimalna, 200);
+            return PoZmianieFiltra.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task UstawStan(StanPodrecznika? stan)
+    {
+        Filtr.WybranyStan = stan;
+        return PoZmianieFiltra.InvokeAsync();
+    }
+
+    private Task ZmienionoSortowanie(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<OpcjaSortowaniaOfert>(e.Value?.ToString(), out var sortowanie))
+        {
+            Filtr.Sortowanie = sortowanie;
+            return PoZmianieFiltra.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task ResetujFiltry()
+    {
+        Filtr.WyczyscFiltry();
+        return PoZmianieFiltra.InvokeAsync();
+    }
+}

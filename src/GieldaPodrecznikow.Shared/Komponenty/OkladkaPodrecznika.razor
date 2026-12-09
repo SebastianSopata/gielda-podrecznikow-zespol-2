@@ -1,0 +1,44 @@
+@* Komponent rysujący okładkę książki - pokazuje wgrane zdjęcie albo domyślną grafikę z tytułem *@
+
+@if (!string.IsNullOrWhiteSpace(Oferta.WlasneZdjecieOkladkiDataUrl))
+{
+    @* Własne zdjęcie dodane przy wystawianiu ogłoszenia *@
+    <div class="book-cover @KlasaRozmiaru custom-image">
+        <img src="@Oferta.WlasneZdjecieOkladkiDataUrl" alt="Okładka: @Oferta.Tytul" />
+    </div>
+}
+else
+{
+    @* Zastępcza okładka w kolorze kierunku studiów *@
+    <div class="book-cover @KlasaRozmiaru"
+         style="--cover-bg: @Oferta.KolorOkladkiGlowny; --cover-accent: @Oferta.KolorOkladkiDodatkowy;"
+         aria-hidden="true">
+        <div class="book-cover-spine"></div>
+        <div class="book-cover-inner">
+            <div class="book-cover-top-bar">@Oferta.KierunekStudiow</div>
+            <div class="book-cover-title">@Oferta.Tytul</div>
+            <div class="book-cover-subtitle">@Oferta.Przedmiot</div>
+            <svg class="book-cover-mesh" viewBox="0 0 120 70" fill="none">
+                <path d="M8 52 C28 18, 50 18, 68 38 C86 58, 102 22, 114 14" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" />
+                <path d="M6 44 C26 12, 48 14, 68 32 C88 50, 104 18, 116 10" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
+                <path d="M10 60 C30 26, 52 24, 70 44 C88 64, 104 30, 114 22" stroke="rgba(255,255,255,0.25)" stroke-width="1" />
+                <line x1="20" y1="14" x2="20" y2="62" stroke="rgba(255,255,255,0.16)" stroke-width="0.8" />
+                <line x1="45" y1="10" x2="45" y2="62" stroke="rgba(255,255,255,0.16)" stroke-width="0.8" />
+                <line x1="70" y1="12" x2="70" y2="62" stroke="rgba(255,255,255,0.16)" stroke-width="0.8" />
+                <line x1="95" y1="10" x2="95" y2="62" stroke="rgba(255,255,255,0.16)" stroke-width="0.8" />
+            </svg>
+            <div class="book-cover-publisher">@Oferta.Wydawnictwo</div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public OfertaPodrecznika Oferta { get; set; } = default!;
+
+    // "miniatura" na liście albo "duza" w szczegółach po prawej
+    [Parameter]
+    public string Rozmiar { get; set; } = "miniatura";
+
+    private string KlasaRozmiaru => Rozmiar == "duza" ? "book-cover-large" : "book-cover-thumb";
+}

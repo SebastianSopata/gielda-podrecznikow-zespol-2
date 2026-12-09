@@ -1,0 +1,201 @@
+@* Strona główna (Rynek) - po lewej wyszukiwarka, filtry i lista ogłoszeń, po prawej podgląd wybranej książki *@
+@page "/"
+@implements IDisposable
+@inject ISerwisGieldy Gielda
+
+<PageTitle>Rynek — Giełda Podręczników</PageTitle>
+
+<div class="market-workspace @(_czyWidokSzczegolowMobilnyOtwarty ? "mobile-detail-open" : string.Empty)">
+
+    @* --- Lewa część ekranu: wyszukiwarka, filtry i lista ofert --- *@
+    <div class="master-pane @(_czyFiltryBoczneZwiniete ? "filters-collapsed" : string.Empty)">
+
+        @* Pasek wyszukiwania + przycisk zwijania bocznych filtrów *@
+        <div class="master-search-row">
+            <button type="button"
+                    class="collapse-filters-btn"
+                    title="@(_czyFiltryBoczneZwiniete ? "Pokaż filtry" : "Ukryj filtry")"
+                    aria-label="@(_czyFiltryBoczneZwiniete ? "Pokaż filtry" : "Ukryj filtry")"
+                    aria-expanded="@(!_czyFiltryBoczneZwiniete)"
+                    @onclick="PrzelaczWidocznoscFiltrow">
+                @(_czyFiltryBoczneZwiniete ? "»" : "«")
+            </button>
+
+            <div class="search-input-wrap">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="search"
+                       class="search-input"
+                       placeholder="Szukaj podręcznika, autora..."
+                       aria-label="Szukaj podręcznika lub autora"
+                       value="@_filtr.FrazaWyszukiwania"
+                       @oninput="WpisanoFrazeWyszukiwania" />
+                @if (!string.IsNullOrWhiteSpace(_filtr.FrazaWyszukiwania))
+                {
+                    <button type="button" class="search-clear-btn" aria-label="Wyczyść wyszukiwanie" @onclick="WyczyscWyszukiwarke">✕</button>
+                }
+            </div>
+        </div>
+
+        @* Szybkie filtry widoczne tylko na telefonie *@
+        <PasekFiltrowMobilny Filtr="_filtr"
+                             KierunkiStudiow="Gielda.DostepneKierunkiStudiow"
+                             PoZmianieFiltra="OdswiezListeOfert" />
+
+        @* Boczne filtry (na PC) + lista znalezionych książek *@
+        <div class="master-body">
+            @if (!_czyFiltryBoczneZwiniete)
+            {
+                <PanelFiltrowBoczny Filtr="_filtr"
+                                    KierunkiStudiow="Gielda.DostepneKierunkiStudiow"
+                                    PoZmianieFiltra="OdswiezListeOfert" />
+            }
+
+            <div class="offer-list-column" aria-label="Lista ofert podręczników">
+                <div class="offer-list-summary">
+                    <span>Znaleziono: <strong>@_listaOfert.Count</strong> @OdmienSlowoOferta(_listaOfert.Count)</span>
+                </div>
+
+                @if (_listaOfert.Count == 0)
+                {
+                    <div class="empty-offers-card">
+                        <h3>Brak pasujących podręczników</h3>
+                        <p>Spróbuj wpisać inną nazwę albo wyczyść ustawione filtry.</p>
+                        <button type="button" class="btn-secondary" @onclick="WyczyscWszystkieFiltry">
+                            Wyczyść filtry
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <div class="offer-list-stack">
+                        @foreach (var oferta in _listaOfert)
+                        {
+                            <KartaOfertyNaLiscie Oferta="oferta"
+                                                 CzyWybrana="@(_wybranaOferta?.Id == oferta.Id)"
+                                                 PoKliknieciu="WybierzOferteZListy" />
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        @* Dolny przycisk dodawania ogłoszenia w widoku na telefon *@
+        <div class="mobile-sell-bar">
+            <a class="btn-sell-mobile" href="wystaw">
+                <span class="plus-icon" aria-hidden="true">+</span>
+                <span>Wystaw podręcznik</span>
+            </a>
+        </div>
+    </div>
+
+    @* --- Prawa część ekranu: szczegóły klikniętego podręcznika --- *@
+    <div class="detail-pane-wrapper">
+        <PanelSzczegolowOferty Oferta="_wybranaOferta"
+                               PokazMobilnyPrzyciskPowrotu="_czyWidokSzczegolowMobilnyOtwarty"
+                               PoKliknieciuPowrotu="ZamknijMobilneSzczegoly" />
+    </div>
+</div>
+
+@code {
+    // Stan listy, filtrów i zaznaczonego ogłoszenia
+    [SupplyParameterFromQuery(Name = "oferta")]
+    public string? WybraneOfertaIdZAdresu { get; set; }
+
+    private readonly FiltrOfert _filtr = new();
+    private IReadOnlyList<OfertaPodrecznika> _listaOfert = [];
+    private OfertaPodrecznika? _wybranaOferta;
+    private bool _czyFiltryBoczneZwiniete;
+    private bool _czyWidokSzczegolowMobilnyOtwarty;
+
+    protected override void OnInitialized()
+    {
+        Gielda.StanZmieniony += ObsluzZmianeStanuGieldy;
+        OdswiezListeOfert();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Otwarcie konkretnej oferty, jeśli w adresie przyszło ?oferta=...
+        if (!string.IsNullOrWhiteSpace(WybraneOfertaIdZAdresu))
+        {
+            var dopasowana = _listaOfert.FirstOrDefault(o => o.Id == WybraneOfertaIdZAdresu)
+                             ?? Gielda.PobierzOfertePoId(WybraneOfertaIdZAdresu);
+            if (dopasowana is not null)
+            {
+                _wybranaOferta = dopasowana;
+            }
+        }
+    }
+
+    private void ObsluzZmianeStanuGieldy()
+    {
+        InvokeAsync(() =>
+        {
+            OdswiezListeOfert();
+            StateHasChanged();
+        });
+    }
+
+    private void OdswiezListeOfert()
+    {
+        _listaOfert = Gielda.PobierzOferty(_filtr);
+
+        if (_listaOfert.Count == 0)
+        {
+            _wybranaOferta = null;
+            return;
+        }
+
+        if (_wybranaOferta is null || _listaOfert.All(o => o.Id != _wybranaOferta.Id))
+        {
+            _wybranaOferta = _listaOfert[0];
+        }
+        else
+        {
+            _wybranaOferta = _listaOfert.First(o => o.Id == _wybranaOferta.Id);
+        }
+    }
+
+    private void WpisanoFrazeWyszukiwania(ChangeEventArgs e)
+    {
+        _filtr.FrazaWyszukiwania = e.Value?.ToString() ?? string.Empty;
+        OdswiezListeOfert();
+    }
+
+    private void WyczyscWyszukiwarke()
+    {
+        _filtr.FrazaWyszukiwania = string.Empty;
+        OdswiezListeOfert();
+    }
+
+    private void WyczyscWszystkieFiltry()
+    {
+        _filtr.WyczyscFiltry();
+        OdswiezListeOfert();
+    }
+
+    private void PrzelaczWidocznoscFiltrow() => _czyFiltryBoczneZwiniete = !_czyFiltryBoczneZwiniete;
+
+    private void WybierzOferteZListy(OfertaPodrecznika oferta)
+    {
+        _wybranaOferta = oferta;
+        _czyWidokSzczegolowMobilnyOtwarty = true;
+    }
+
+    private void ZamknijMobilneSzczegoly() => _czyWidokSzczegolowMobilnyOtwarty = false;
+
+    private static string OdmienSlowoOferta(int liczba) => liczba switch
+    {
+        1 => "ofertę",
+        >= 2 and <= 4 => "oferty",
+        _ => "ofert"
+    };
+
+    public void Dispose()
+    {
+        Gielda.StanZmieniony -= ObsluzZmianeStanuGieldy;
+    }
+}
