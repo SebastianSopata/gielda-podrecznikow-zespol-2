@@ -15,5 +15,6 @@ public static class BookConditionExtensions
         BookCondition.Dobry => "Dobry",
         BookCondition.Uzywany => "Używany",
         _ => condition.ToString()
+        
     };
 }
