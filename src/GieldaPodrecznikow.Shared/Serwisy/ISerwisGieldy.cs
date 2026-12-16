@@ -8,6 +8,14 @@ public interface ISerwisGieldy
     // Event odpalany przy zmianach (np. po zalogowaniu albo dodaniu książki), żeby odświeżyć widok
     event Action? StanZmieniony;
     event Action<string>? PowiadomienieDodane;
+    event Action<KomunikatBleduPopup>? BladPopupZgloszony;
+
+    // Obsługa błędów pop-up i symulacji awarii połączenia
+    bool CzySymulacjaBrakuPolaczenia { get; set; }
+    void ZglosBladPopup(KomunikatBleduPopup blad);
+    void ZglosBladWalidacji(string opis, IEnumerable<string>? szczegoly = null, string tytul = "Uzupełnij wymagane dane");
+    void ZglosBladPolaczenia(string? wykonywanaAkcja = null);
+    bool SprawdzPolaczenieLubZglosBlad(string wykonywanaAkcja);
 
     // Logowanie i dane zalogowanego studenta
     bool CzyZalogowany { get; }

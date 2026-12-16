@@ -8,6 +8,8 @@ namespace GieldaPodrecznikow.Shared.Serwisy;
 public sealed class SerwisGieldy : ISerwisGieldy
 {
     public const string DomyslneHasloTestowe = "student123";
+    public const string LinkDokumentacjiTechnicznej =
+        "https://www.overleaf.com/project/6b100edadf76dac934e45395/share#edf7e3ca160c620718c7e0100605c91e18c003656c7940f5";
 
     private readonly object _blokada = new();
     private readonly List<OfertaPodrecznika> _oferty;
@@ -15,9 +17,22 @@ public sealed class SerwisGieldy : ISerwisGieldy
     private readonly List<(DaneSprzedajacego Profil, string Haslo)> _kontaStudentow;
     private readonly HashSet<string> _idsKontTestowych;
     private DaneSprzedajacego? _zalogowanyStudent;
+    private bool _czySymulacjaBrakuPolaczenia;
 
     public event Action? StanZmieniony;
     public event Action<string>? PowiadomienieDodane;
+    public event Action<KomunikatBleduPopup>? BladPopupZgloszony;
+
+    public bool CzySymulacjaBrakuPolaczenia
+    {
+        get => _czySymulacjaBrakuPolaczenia;
+        set
+        {
+            if (_czySymulacjaBrakuPolaczenia == value) return;
+            _czySymulacjaBrakuPolaczenia = value;
+            StanZmieniony?.Invoke();
+        }
+    }
 
     // --- Stan logowania i lista kierunków do wyboru ---
     public bool CzyZalogowany => _zalogowanyStudent is not null;
@@ -265,7 +280,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
             }
         ];
 
-        // Przykładowa rozmowa w zakładce Wiadomości
+        // Przykładowe rozmowy startowe w zakładce Wiadomości
         _watkiWiadomosci =
         [
             new WatekWiadomosci
@@ -274,30 +289,112 @@ public sealed class SerwisGieldy : ISerwisGieldy
                 OfertaId = "oferta-1",
                 TytulOferty = "Analiza Matematyczna",
                 CenaOfertyPln = 45,
-                RozmowcaImieNazwisko = katarzyna.ImieNazwisko,
-                RozmowcaLokalizacja = katarzyna.Lokalizacja,
-                MaNieprzeczytane = true,
+                KupujacyId = kontoMichal.Id,
+                KupujacyImieNazwisko = kontoMichal.ImieNazwisko,
+                KupujacyLokalizacja = kontoMichal.Lokalizacja,
+                SprzedajacyId = katarzyna.Id,
+                SprzedajacyImieNazwisko = katarzyna.ImieNazwisko,
+                SprzedajacyLokalizacja = katarzyna.Lokalizacja,
+                NieprzeczytaneDlaUzytkownikow = [kontoMichal.Id],
                 Wiadomosci =
                 [
                     new WiadomoscCzatu
                     {
                         Id = "wiad-1",
+                        NadawcaId = kontoMichal.Id,
                         NadawcaImieNazwisko = kontoMichal.ImieNazwisko,
-                        CzyWyslanaPrzezZalogowanego = true,
                         Tresc = "Hej, aktualny jeszcze ten Gewert z analizy?",
                         DataWyslania = DateTime.Now.AddHours(-3)
                     },
                     new WiadomoscCzatu
                     {
                         Id = "wiad-2",
+                        NadawcaId = katarzyna.Id,
                         NadawcaImieNazwisko = katarzyna.ImieNazwisko,
-                        CzyWyslanaPrzezZalogowanego = false,
                         Tresc = "Cześć, tak! Jutro mam okienko o 11:00 to mogę podejść pod główny budynek na Podchorążych.",
                         DataWyslania = DateTime.Now.AddHours(-2)
                     }
                 ]
+            },
+            new WatekWiadomosci
+            {
+                Id = "watek-2",
+                OfertaId = "oferta-7",
+                TytulOferty = "Sztuka elektroniki. Część 1",
+                CenaOfertyPln = 140,
+                KupujacyId = jakub.Id,
+                KupujacyImieNazwisko = jakub.ImieNazwisko,
+                KupujacyLokalizacja = jakub.Lokalizacja,
+                SprzedajacyId = kontoSebastian.Id,
+                SprzedajacyImieNazwisko = kontoSebastian.ImieNazwisko,
+                SprzedajacyLokalizacja = kontoSebastian.Lokalizacja,
+                NieprzeczytaneDlaUzytkownikow = [kontoSebastian.Id],
+                Wiadomosci =
+                [
+                    new WiadomoscCzatu
+                    {
+                        Id = "wiad-3",
+                        NadawcaId = jakub.Id,
+                        NadawcaImieNazwisko = jakub.ImieNazwisko,
+                        Tresc = "Cześć! Czy Sztuka elektroniki jest jeszcze dostępna do odbioru na Kampusie UKEN?",
+                        DataWyslania = DateTime.Now.AddHours(-1)
+                    }
+                ]
             }
         ];
+    }
+
+    // --- Obsługa okienek pop-up z błędami walidacji i połączenia ---
+    public void ZglosBladPopup(KomunikatBleduPopup blad)
+    {
+        BladPopupZgloszony?.Invoke(blad);
+    }
+
+    public void ZglosBladWalidacji(string opis, IEnumerable<string>? szczegoly = null, string tytul = "Uzupełnij wymagane dane")
+    {
+        var lista = szczegoly?
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct()
+            .ToList() ?? [];
+
+        BladPopupZgloszony?.Invoke(new KomunikatBleduPopup
+        {
+            Tytul = tytul,
+            Opis = opis,
+            KodBledu = "ERR_VALIDATION_400",
+            ListaSzczegolow = lista
+        });
+    }
+
+    public void ZglosBladPolaczenia(string? wykonywanaAkcja = null)
+    {
+        var kontekst = string.IsNullOrWhiteSpace(wykonywanaAkcja)
+            ? "Nie udało się połączyć z serwerem Giełdy Podręczników."
+            : $"Przerwano operację ({wykonywanaAkcja}) z powodu braku połączenia z serwerem.";
+
+        BladPopupZgloszony?.Invoke(new KomunikatBleduPopup
+        {
+            Tytul = "Brak połączenia z serwerem",
+            Opis = $"{kontekst} Sprawdź połączenie Wi-Fi lub dane komórkowe i spróbuj ponownie.",
+            KodBledu = "ERR_NETWORK_OFFLINE",
+            CzyBladPolaczenia = true,
+            ListaSzczegolow =
+            [
+                "Serwer nie odpowiedział w wymaganym czasie lub urządzenie pracuje w trybie offline.",
+                "Wpisane przez Ciebie dane w formularzu nie zostały utracone."
+            ]
+        });
+    }
+
+    public bool SprawdzPolaczenieLubZglosBlad(string wykonywanaAkcja)
+    {
+        if (!_czySymulacjaBrakuPolaczenia)
+        {
+            return true;
+        }
+
+        ZglosBladPolaczenia(wykonywanaAkcja);
+        return false;
     }
 
     // --- Logowanie i wylogowywanie użytkownika ---
@@ -582,6 +679,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
             }
 
             return _watkiWiadomosci
+                .Where(w => w.CzyUczestniczy(_zalogowanyStudent.Id))
                 .OrderByDescending(w => w.Wiadomosci.LastOrDefault()?.DataWyslania ?? DateTime.MinValue)
                 .ToList();
         }
@@ -596,7 +694,9 @@ public sealed class SerwisGieldy : ISerwisGieldy
                 return 0;
             }
 
-            return _watkiWiadomosci.Count(w => w.MaNieprzeczytane);
+            return _watkiWiadomosci.Count(w =>
+                w.CzyUczestniczy(_zalogowanyStudent.Id)
+                && w.CzyMaNieprzeczytaneDla(_zalogowanyStudent.Id));
         }
     }
 
@@ -605,22 +705,31 @@ public sealed class SerwisGieldy : ISerwisGieldy
         WatekWiadomosci watek;
         lock (_blokada)
         {
-            var nadawca = _zalogowanyStudent?.ImieNazwisko ?? "Student";
+            var nadawca = _zalogowanyStudent
+                ?? throw new InvalidOperationException("Musisz być zalogowany, żeby wysłać wiadomość.");
             var oferta = _oferty.FirstOrDefault(o => o.Id == ofertaId)
                 ?? throw new InvalidOperationException("Nie znaleziono tej oferty.");
 
-            watek = _watkiWiadomosci.FirstOrDefault(w => w.OfertaId == ofertaId)
-                ?? UtworzNowyWatekBezBlokady(oferta);
+            // Szukamy rozmowy dla tej konkretnej oferty i tej pary studentów (kupujący <-> sprzedający)
+            watek = _watkiWiadomosci.FirstOrDefault(w =>
+                    w.OfertaId == ofertaId && w.KupujacyId == nadawca.Id)
+                ?? UtworzNowyWatekBezBlokady(oferta, nadawca);
 
             watek.Wiadomosci.Add(new WiadomoscCzatu
             {
                 Id = $"wiad-{Guid.NewGuid():N}"[..12],
-                NadawcaImieNazwisko = nadawca,
-                CzyWyslanaPrzezZalogowanego = true,
+                NadawcaId = nadawca.Id,
+                NadawcaImieNazwisko = nadawca.ImieNazwisko,
                 Tresc = trescWiadomosci.Trim(),
                 DataWyslania = DateTime.Now
             });
-            watek.MaNieprzeczytane = false;
+
+            watek.NieprzeczytaneDlaUzytkownikow.Remove(nadawca.Id);
+            var odbiorcaId = watek.PobierzIdRozmowcy(nadawca.Id);
+            if (!string.IsNullOrWhiteSpace(odbiorcaId) && odbiorcaId != nadawca.Id)
+            {
+                watek.NieprzeczytaneDlaUzytkownikow.Add(odbiorcaId);
+            }
         }
 
         StanZmieniony?.Invoke();
@@ -636,8 +745,13 @@ public sealed class SerwisGieldy : ISerwisGieldy
 
         lock (_blokada)
         {
-            var nadawca = _zalogowanyStudent?.ImieNazwisko ?? "Student";
-            var watek = _watkiWiadomosci.FirstOrDefault(w => w.Id == watekId);
+            var nadawca = _zalogowanyStudent;
+            if (nadawca is null)
+            {
+                return;
+            }
+
+            var watek = _watkiWiadomosci.FirstOrDefault(w => w.Id == watekId && w.CzyUczestniczy(nadawca.Id));
             if (watek is null)
             {
                 return;
@@ -646,12 +760,18 @@ public sealed class SerwisGieldy : ISerwisGieldy
             watek.Wiadomosci.Add(new WiadomoscCzatu
             {
                 Id = $"wiad-{Guid.NewGuid():N}"[..12],
-                NadawcaImieNazwisko = nadawca,
-                CzyWyslanaPrzezZalogowanego = true,
+                NadawcaId = nadawca.Id,
+                NadawcaImieNazwisko = nadawca.ImieNazwisko,
                 Tresc = trescWiadomosci.Trim(),
                 DataWyslania = DateTime.Now
             });
-            watek.MaNieprzeczytane = false;
+
+            watek.NieprzeczytaneDlaUzytkownikow.Remove(nadawca.Id);
+            var odbiorcaId = watek.PobierzIdRozmowcy(nadawca.Id);
+            if (!string.IsNullOrWhiteSpace(odbiorcaId) && odbiorcaId != nadawca.Id)
+            {
+                watek.NieprzeczytaneDlaUzytkownikow.Add(odbiorcaId);
+            }
         }
 
         StanZmieniony?.Invoke();
@@ -662,10 +782,14 @@ public sealed class SerwisGieldy : ISerwisGieldy
         var czyZmieniono = false;
         lock (_blokada)
         {
-            var watek = _watkiWiadomosci.FirstOrDefault(w => w.Id == watekId);
-            if (watek is not null && watek.MaNieprzeczytane)
+            if (_zalogowanyStudent is null)
             {
-                watek.MaNieprzeczytane = false;
+                return;
+            }
+
+            var watek = _watkiWiadomosci.FirstOrDefault(w => w.Id == watekId);
+            if (watek is not null && watek.NieprzeczytaneDlaUzytkownikow.Remove(_zalogowanyStudent.Id))
+            {
                 czyZmieniono = true;
             }
         }
@@ -676,7 +800,7 @@ public sealed class SerwisGieldy : ISerwisGieldy
         }
     }
 
-    private WatekWiadomosci UtworzNowyWatekBezBlokady(OfertaPodrecznika oferta)
+    private WatekWiadomosci UtworzNowyWatekBezBlokady(OfertaPodrecznika oferta, DaneSprzedajacego kupujacy)
     {
         var watek = new WatekWiadomosci
         {
@@ -684,9 +808,12 @@ public sealed class SerwisGieldy : ISerwisGieldy
             OfertaId = oferta.Id,
             TytulOferty = oferta.Tytul,
             CenaOfertyPln = oferta.CenaPln,
-            RozmowcaImieNazwisko = oferta.Sprzedajacy.ImieNazwisko,
-            RozmowcaLokalizacja = oferta.Sprzedajacy.Lokalizacja,
-            MaNieprzeczytane = false
+            KupujacyId = kupujacy.Id,
+            KupujacyImieNazwisko = kupujacy.ImieNazwisko,
+            KupujacyLokalizacja = kupujacy.Lokalizacja,
+            SprzedajacyId = oferta.Sprzedajacy.Id,
+            SprzedajacyImieNazwisko = oferta.Sprzedajacy.ImieNazwisko,
+            SprzedajacyLokalizacja = oferta.Sprzedajacy.Lokalizacja
         };
         _watkiWiadomosci.Insert(0, watek);
         return watek;

@@ -10,7 +10,7 @@
 
     <div class="subpage-header">
         <div>
-            <a class="back-link" href="">← Powrót na Rynek</a>
+            <a class="back-link" href="rynek">← Powrót na Rynek</a>
             <h1>Dodaj nową ofertę podręcznika</h1>
             <p class="subpage-lead">Uzupełnij dane książki, którą chcesz odsprzedać.</p>
         </div>
@@ -28,7 +28,10 @@
     else
     {
         @* Główny formularz z podglądem okładki po lewej i polami po prawej *@
-        <EditForm Model="_nowaOferta" OnValidSubmit="ZapiszNowaOferte" class="create-offer-form">
+        <EditForm Model="_nowaOferta"
+                  OnValidSubmit="ZapiszNowaOferte"
+                  OnInvalidSubmit="ObsluzBledyWalidacjiOferty"
+                  class="create-offer-form">
             <DataAnnotationsValidator />
 
             <div class="create-offer-grid">
@@ -148,7 +151,7 @@
                     </div>
 
                     <div class="form-actions">
-                        <a class="btn-secondary" href="">Anuluj</a>
+                        <a class="btn-secondary" href="rynek">Anuluj</a>
                         <button type="submit" class="btn-primary">Wystaw ofertę</button>
                     </div>
                 </div>
@@ -178,6 +181,12 @@
         if (plik.Size > maksRozmiarBajty)
         {
             _bladWgrywaniaZdjecia = "Za duży plik (maksymalnie 2 MB).";
+            Gielda.ZglosBladPopup(new KomunikatBleduPopup
+            {
+                Tytul = "Plik zdjęcia jest za duży",
+                Opis = $"Wybrany plik „{plik.Name}” przekracza dopuszczalny rozmiar 2 MB. Wybierz mniejsze zdjęcie okładki w formacie JPG, PNG lub WebP.",
+                KodBledu = "ERR_FILE_TOO_LARGE_413"
+            });
             return;
         }
 
@@ -192,13 +201,46 @@
         catch
         {
             _bladWgrywaniaZdjecia = "Nie udało się wczytać zdjęcia. Spróbuj wybrać inny plik JPG/PNG.";
+            Gielda.ZglosBladPopup(new KomunikatBleduPopup
+            {
+                Tytul = "Błąd wczytywania pliku okładki",
+                Opis = "Nie udało się przetworzyć wybranego obrazu. Upewnij się, że plik nie jest uszkodzony i ma format JPG lub PNG.",
+                KodBledu = "ERR_INVALID_IMAGE_415"
+            });
         }
+    }
+
+    private void ObsluzBledyWalidacjiOferty(EditContext kontekst)
+    {
+        Gielda.ZglosBladWalidacji(
+            "Nie można opublikować ogłoszenia — uzupełnij brakujące dane lub popraw błędnie wypełnione pola:",
+            kontekst.GetValidationMessages(),
+            "Uzupełnij dane ogłoszenia");
     }
 
     private void ZapiszNowaOferte()
     {
+        if (!Gielda.SprawdzPolaczenieLubZglosBlad("publikacji nowego ogłoszenia"))
+        {
+            return;
+        }
+
+        if (Gielda.PobierzMojeOferty().Any(o =>
+                string.Equals(o.Tytul, _nowaOferta.Tytul.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            Gielda.ZglosBladPopup(new KomunikatBleduPopup
+            {
+                Tytul = "Duplikat ogłoszenia",
+                Opis = $"Masz już aktywnie wystawiony podręcznik o tytule „{_nowaOferta.Tytul.Trim()}”. Zmień tytuł (np. dopisz tom lub wydanie) albo usuń poprzednie ogłoszenie.",
+                KodBledu = "ERR_OFFER_DUPLICATE_409",
+                TekstPrzyciskuAkcji = "Zobacz moje ogłoszenia",
+                AdresPrzyciskuAkcji = "moje-ogloszenia"
+            });
+            return;
+        }
+
         var utworzona = Gielda.DodajOferte(_nowaOferta);
-        Nawigacja.NavigateTo($"?oferta={Uri.EscapeDataString(utworzona.Id)}");
+        Nawigacja.NavigateTo($"rynek?oferta={Uri.EscapeDataString(utworzona.Id)}");
     }
 
     public void Dispose()

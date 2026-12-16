@@ -9,7 +9,7 @@
 
     <div class="subpage-header">
         <div>
-            <a class="back-link" href="">← Powrót na Rynek</a>
+            <a class="back-link" href="rynek">← Powrót na Rynek</a>
             <h1>Moje Ogłoszenia</h1>
             <p class="subpage-lead">Tutaj widzisz książki, które aktualnie masz wystawione na sprzedaż.</p>
         </div>
@@ -58,7 +58,7 @@
                         </div>
                     </div>
                     <div class="my-offer-actions">
-                        <a class="btn-secondary" href="@($"?oferta={Uri.EscapeDataString(oferta.Id)}")">Zobacz na rynku</a>
+                        <a class="btn-secondary" href="@($"rynek?oferta={Uri.EscapeDataString(oferta.Id)}")">Zobacz na rynku</a>
                         <button type="button" class="btn-danger-outline" @onclick="() => OtworzPotwierdzenieUsuniecia(oferta.Id)">Usuń ofertę</button>
                     </div>
                 </article>
@@ -113,6 +113,11 @@
     private void PotwierdzUsuniecieOferty()
     {
         if (_ofertaDoUsuniecia is null)
+        {
+            return;
+        }
+
+        if (!Gielda.SprawdzPolaczenieLubZglosBlad("usuwania ogłoszenia"))
         {
             return;
         }

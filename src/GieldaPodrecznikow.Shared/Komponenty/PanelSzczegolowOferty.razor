@@ -266,7 +266,9 @@ else
     private string? _ostatnieIdOferty;
 
     private string AdresLogowaniaZPowrotem =>
-        Oferta is null ? "logowanie" : $"logowanie?powrot={Uri.EscapeDataString($"?oferta={Oferta.Id}")}";
+        Oferta is null
+            ? "logowanie?powrot=rynek"
+            : $"logowanie?powrot={Uri.EscapeDataString($"rynek?oferta={Oferta.Id}")}";
 
     protected override void OnParametersSet()
     {
@@ -291,6 +293,14 @@ else
         if (!Gielda.CzyZalogowany)
         {
             _pokazProsbeOLogowanie = true;
+            Gielda.ZglosBladPopup(new KomunikatBleduPopup
+            {
+                Tytul = "Wymagane logowanie",
+                Opis = "Aby wysłać wiadomość do sprzedającego, musisz być zalogowany na konto studenckie.",
+                KodBledu = "ERR_AUTH_REQUIRED_403",
+                TekstPrzyciskuAkcji = "Przejdź do logowania",
+                AdresPrzyciskuAkcji = AdresLogowaniaZPowrotem
+            });
             return;
         }
 
@@ -305,6 +315,14 @@ else
         if (!Gielda.CzyZalogowany)
         {
             _pokazProsbeOLogowanie = true;
+            Gielda.ZglosBladPopup(new KomunikatBleduPopup
+            {
+                Tytul = "Wymagane logowanie",
+                Opis = "Zaloguj się na swoje konto studenckie, aby zarezerwować lub kupić wybrany podręcznik.",
+                KodBledu = "ERR_AUTH_REQUIRED_403",
+                TekstPrzyciskuAkcji = "Przejdź do logowania",
+                AdresPrzyciskuAkcji = AdresLogowaniaZPowrotem
+            });
             return;
         }
 
@@ -327,6 +345,15 @@ else
         if (string.IsNullOrWhiteSpace(_szkicWiadomosci) || _szkicWiadomosci.Trim().Length < 3)
         {
             _bladWiadomosci = "Wpisz treść wiadomości (min. 3 znaki).";
+            Gielda.ZglosBladWalidacji(
+                "Nie można wysłać pustej lub zbyt krótkiej wiadomości do sprzedającego.",
+                ["Wpisz treść wiadomości zawierającą przynajmniej 3 znaki."],
+                "Uzupełnij treść wiadomości");
+            return;
+        }
+
+        if (!Gielda.SprawdzPolaczenieLubZglosBlad("wysyłania wiadomości do sprzedającego"))
+        {
             return;
         }
 
@@ -338,6 +365,11 @@ else
     private void ZatwierdzZakupPodrecznika()
     {
         if (Oferta is null) return;
+
+        if (!Gielda.SprawdzPolaczenieLubZglosBlad("rezerwacji podręcznika"))
+        {
+            return;
+        }
 
         if (Gielda.ZarezerwujOferte(Oferta.Id))
         {
@@ -351,6 +383,16 @@ else
 
             _czyOknoZakupuOtwarte = false;
             _komunikatSukcesu = $"Książka zarezerwowana ({opisDostawy}). Poszła wiadomość do sprzedającego.";
+        }
+        else
+        {
+            _czyOknoZakupuOtwarte = false;
+            Gielda.ZglosBladPopup(new KomunikatBleduPopup
+            {
+                Tytul = "Oferta nie jest już dostępna",
+                Opis = "Ten podręcznik został właśnie zarezerwowany przez innego studenta. Odśwież listę ofert na Rynku.",
+                KodBledu = "ERR_OFFER_ALREADY_RESERVED_409"
+            });
         }
     }
 }

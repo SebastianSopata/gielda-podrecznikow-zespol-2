@@ -1,0 +1,221 @@
+@* Ekran startowy aplikacji (model oś i szprychy z K1) oraz informacje „O aplikacji” (/, /o-aplikacji) *@
+@page "/"
+@page "/o-aplikacji"
+@implements IDisposable
+@inject ISerwisGieldy Gielda
+
+<PageTitle>Start i O aplikacji — Giełda Podręczników</PageTitle>
+
+<div class="subpage-container start-hub-container">
+
+    @* --- Sekcja główna ekranu startowego (Oś i szprychy): 1 zdanie celu + 4 duże przyciski akcji --- *@
+    <section class="start-hero-card" aria-label="Ekran startowy Giełdy Podręczników">
+        <div class="start-hero-badge">Studencka Giełda Używanych Podręczników • Zespół nr 2</div>
+        <h1 class="start-hero-sentence">
+            Kupuj używane podręczniki akademickie taniej od starszych roczników i odsprzedawaj własne książki po zaliczonym semestrze.
+        </h1>
+
+        <div class="start-spokes-grid" role="navigation" aria-label="Główne akcje aplikacji">
+            <a class="spoke-action-btn primary" href="rynek">
+                <span class="spoke-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="7" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                </span>
+                <span class="spoke-text">
+                    <strong>Szukaj podręcznika</strong>
+                    <small>Przejdź na Rynek, filtruj po kierunku, cenie i stanie</small>
+                </span>
+            </a>
+
+            <a class="spoke-action-btn accent-outline" href="wystaw">
+                <span class="spoke-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                </span>
+                <span class="spoke-text">
+                    <strong>Wystaw podręcznik</strong>
+                    <small>Dodaj ogłoszenie ze zdjęciem okładki w minutę</small>
+                </span>
+            </a>
+
+            <a class="spoke-action-btn" href="moje-ogloszenia">
+                <span class="spoke-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                </span>
+                <span class="spoke-text">
+                    <strong>Moje ogłoszenia</strong>
+                    <small>Zarządzaj swoimi wystawionymi książkami</small>
+                </span>
+            </a>
+
+            <a class="spoke-action-btn" href="@(Gielda.CzyZalogowany ? "wiadomosci" : "logowanie")">
+                <span class="spoke-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                </span>
+                <span class="spoke-text">
+                    <strong>@(Gielda.CzyZalogowany ? "Wiadomości i czat" : "Zaloguj się / Konto")</strong>
+                    <small>@(Gielda.CzyZalogowany ? "Rozmowy w sprawie odbioru i wysyłki" : "Zaloguj się na konto studenckie lub zarejestruj")</small>
+                </span>
+            </a>
+        </div>
+    </section>
+
+    @* --- Sekcja „O aplikacji”: dla kogo, co robi, twórcy i dokumentacja techniczna --- *@
+    <section class="about-section" aria-labelledby="about-heading">
+        <div class="about-section-header">
+            <h2 id="about-heading">O aplikacji</h2>
+            <a class="btn-secondary"
+               href="@SerwisGieldy.LinkDokumentacjiTechnicznej"
+               target="_blank"
+               rel="noopener noreferrer">
+                Dokumentacja techniczna (Overleaf) ↗
+            </a>
+        </div>
+
+        <div class="about-cards-grid">
+            <article class="about-info-card">
+                <h3>Dla kogo jest ta aplikacja?</h3>
+                <p>
+                    Aplikacja powstała z myślą o <strong>studentach uczelni wyższych</strong> (m.in. kierunków Informatyka, Matematyka, Fizyka, Elektronika, Automatyka i Robotyka oraz Zarządzanie), którzy na początku semestru szukają sprawdzonych podręczników i skryptów w studenckiej cenie, a po zdanej sesji chcą szybko odzyskać pieniądze za niepotrzebne już książki.
+                </p>
+            </article>
+
+            <article class="about-info-card">
+                <h3>Co robi aplikacja?</h3>
+                <p>
+                    Łączy kupujących i sprzedających studentów bez prowizji oraz pośredników. Pozwala przeszukiwać i filtrować Rynek ofert, wystawiać własne ogłoszenia ze zdjęciem okładki, rezerwować podręczniki (z odbiorem osobistym na kampusie lub wysyłką Paczkomatem) oraz umawiać szczegóły bezpośrednio na wbudowanym czacie.
+                </p>
+            </article>
+
+            <article class="about-info-card authors-card">
+                <h3>Kto stworzył aplikację?</h3>
+                <p>Projekt zrealizowany przez <strong>Zespół nr 2</strong>:</p>
+                <ul class="authors-list">
+                    <li>
+                        <span class="avatar-circle small">SS</span>
+                        <div>
+                            <strong>Sebastian Sopata</strong>
+                            <span class="author-index">Nr albumu: 177948</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="avatar-circle small">MS</span>
+                        <div>
+                            <strong>Michał Skowroński</strong>
+                            <span class="author-index">Nr albumu: 180070</span>
+                        </div>
+                    </li>
+                </ul>
+                <a class="doc-inline-link"
+                   href="@SerwisGieldy.LinkDokumentacjiTechnicznej"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Otwórz pełną dokumentację techniczną projektu w Overleaf ↗
+                </a>
+            </article>
+        </div>
+    </section>
+
+    @* --- Panel testowania komunikatów błędów w formie Pop-up (do demonstracji działania walidacji i awarii) --- *@
+    <section class="error-demo-card" aria-labelledby="error-demo-heading">
+        <div class="error-demo-header">
+            <div>
+                <h2 id="error-demo-heading">Podgląd komunikatów błędów (Pop-up)</h2>
+                <p class="subpage-lead">
+                    Oprócz automatycznych okienek wyskakujących przy niepełnych formularzach, złym haśle czy zbyt dużym pliku, możesz tutaj przetestować sytuacje awaryjne (np. utratę połączenia z siecią).
+                </p>
+            </div>
+
+            <label class="offline-toggle-pill @(Gielda.CzySymulacjaBrakuPolaczenia ? "active" : string.Empty)">
+                <input type="checkbox"
+                       checked="@Gielda.CzySymulacjaBrakuPolaczenia"
+                       @onchange="PrzelaczSymulacjeOffline" />
+                <span>@(Gielda.CzySymulacjaBrakuPolaczenia ? "Tryb awarii sieci: WŁĄCZONY" : "Symuluj awarię sieci (Offline)")</span>
+            </label>
+        </div>
+
+        <div class="error-demo-buttons">
+            <button type="button" class="btn-secondary" @onclick="PokazDemoBrakPolaczenia">
+                Pop-up: Brak połączenia
+            </button>
+            <button type="button" class="btn-secondary" @onclick="PokazDemoUzupelnijDane">
+                Pop-up: Uzupełnij dane
+            </button>
+            <button type="button" class="btn-secondary" @onclick="PokazDemoTimeoutSerwera">
+                Pop-up: Limit czasu serwera (504)
+            </button>
+            <button type="button" class="btn-secondary" @onclick="PokazDemoWygaslaSesja">
+                Pop-up: Sesja wygasła (401)
+            </button>
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Gielda.StanZmieniony += OdswiezWidok;
+    }
+
+    private void OdswiezWidok() => InvokeAsync(StateHasChanged);
+
+    private void PrzelaczSymulacjeOffline(ChangeEventArgs e)
+    {
+        var wlaczone = e.Value is true;
+        Gielda.CzySymulacjaBrakuPolaczenia = wlaczone;
+        if (wlaczone)
+        {
+            Gielda.ZglosBladPolaczenia("przełączenie w tryb offline");
+        }
+    }
+
+    private void PokazDemoBrakPolaczenia() =>
+        Gielda.ZglosBladPolaczenia("pobierania aktualnej listy podręczników");
+
+    private void PokazDemoUzupelnijDane() =>
+        Gielda.ZglosBladWalidacji(
+            "Formularz zawiera puste lub niepoprawnie wypełnione pola. Popraw wskazane pozycje przed wysłaniem:",
+            [
+                "Podaj tytuł podręcznika (minimum 3 znaki).",
+                "Cena powinna mieścić się w przedziale od 5 do 500 PLN.",
+                "Opis książki jest wymagany (wpisz min. 15 znaków, np. stan okładki i miejsce odbioru)."
+            ]);
+
+    private void PokazDemoTimeoutSerwera() =>
+        Gielda.ZglosBladPopup(new KomunikatBleduPopup
+        {
+            Tytul = "Przekroczono czas odpowiedzi serwera",
+            Opis = "Serwer uczelnianej giełdy jest chwilowo przeciążony (duży ruch na początku semestru). Odczekaj chwilę i ponów próbę.",
+            KodBledu = "ERR_GATEWAY_TIMEOUT_504",
+            CzyBladPolaczenia = true,
+            ListaSzczegolow =
+            [
+                "Czas oczekiwania na odpowiedź przekroczył 15 sekund.",
+                "Twoje ogłoszenie zapisano roboczo w pamięci przeglądarki."
+            ]
+        });
+
+    private void PokazDemoWygaslaSesja() =>
+        Gielda.ZglosBladPopup(new KomunikatBleduPopup
+        {
+            Tytul = "Sesja logowania wygasła",
+            Opis = "Ze względów bezpieczeństwa zostałeś wylogowany po dłuższej nieaktywności. Zaloguj się ponownie, aby dokończyć operację.",
+            KodBledu = "ERR_SESSION_EXPIRED_401",
+            TekstPrzyciskuAkcji = "Przejdź do logowania",
+            AdresPrzyciskuAkcji = "logowanie?powrot=rynek"
+        });
+
+    public void Dispose()
+    {
+        Gielda.StanZmieniony -= OdswiezWidok;
+    }
+}

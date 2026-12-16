@@ -1,4 +1,4 @@
-@* Główny układ aplikacji - trzyma górny pasek na PC oraz menu i dolny pasek na telefonie *@
+@* Główny układ aplikacji (Ramy Graficzne) - nagłówek, nawigacja, wspólna stopka „O aplikacji” oraz globalne okienka pop-up błędów *@
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject ISerwisGieldy Gielda
@@ -9,13 +9,14 @@
     @* --- Górny pasek nawigacji --- *@
     <header class="topbar">
         <div class="topbar-left">
-            <a class="brand-link" href="">
+            <a class="brand-link" href="" title="Przejdź do ekranu startowego">
                 <span class="brand-title">Giełda Podręczników</span>
             </a>
 
             @* Zakładki widoczne na komputerze *@
             <nav class="desktop-nav" aria-label="Nawigacja główna">
-                <NavLink class="nav-tab" href="" Match="NavLinkMatch.All">Rynek</NavLink>
+                <NavLink class="nav-tab" href="" Match="NavLinkMatch.All">Start / O aplikacji</NavLink>
+                <NavLink class="nav-tab" href="rynek">Rynek</NavLink>
                 <NavLink class="nav-tab" href="moje-ogloszenia">Moje Ogłoszenia</NavLink>
                 <NavLink class="nav-tab" href="wiadomosci">
                     <span>Wiadomości</span>
@@ -27,8 +28,18 @@
             </nav>
         </div>
 
-        @* Prawa strona: wystawianie oferty + logowanie albo profil *@
+        @* Prawa strona: status sieci (gdy symulujemy awarię), wystawianie oferty + logowanie albo profil *@
         <div class="topbar-right">
+            @if (Gielda.CzySymulacjaBrakuPolaczenia)
+            {
+                <button type="button"
+                        class="offline-status-badge"
+                        title="Kliknij, aby wyłączyć symulację braku połączenia"
+                        @onclick="PrzywrocPolaczenieSieciowe">
+                    ⚠ Tryb offline (przywróć)
+                </button>
+            }
+
             <a class="btn-sell-desktop" href="wystaw">
                 <span aria-hidden="true">+</span>
                 <span>Wystaw podręcznik</span>
@@ -105,7 +116,8 @@
                 </div>
 
                 <nav class="mobile-drawer-links">
-                    <NavLink class="drawer-link" href="" Match="NavLinkMatch.All" @onclick="ZamknijMenuMobilne">Rynek ofert</NavLink>
+                    <NavLink class="drawer-link" href="" Match="NavLinkMatch.All" @onclick="ZamknijMenuMobilne">Start / O aplikacji</NavLink>
+                    <NavLink class="drawer-link" href="rynek" @onclick="ZamknijMenuMobilne">Rynek ofert</NavLink>
                     <NavLink class="drawer-link" href="wystaw" @onclick="ZamknijMenuMobilne">+ Wystaw podręcznik</NavLink>
                     <NavLink class="drawer-link" href="moje-ogloszenia" @onclick="ZamknijMenuMobilne">Moje ogłoszenia</NavLink>
                     <NavLink class="drawer-link" href="wiadomosci" @onclick="ZamknijMenuMobilne">Wiadomości (@LiczbaNieprzeczytanych)</NavLink>
@@ -133,6 +145,40 @@
         @Body
     </main>
 
+    @* --- Wspólna stopka nawigacji „O aplikacji” widoczna na każdym ekranie (Ramy Graficzne) --- *@
+    <footer class="app-footer" aria-label="Stopka O aplikacji">
+        <div class="app-footer-inner">
+            <div class="footer-about-block">
+                <div class="footer-brand-row">
+                    <strong>Giełda Podręczników</strong>
+                    <span class="footer-sep">•</span>
+                    <span>Twórcy: <strong>Sebastian Sopata</strong> i <strong>Michał Skowroński</strong> (Zespół nr 2)</span>
+                </div>
+                <p class="footer-purpose">
+                    Aplikacja dla studentów uczelni wyższych umożliwiająca wyszukiwanie, rezerwację oraz odsprzedaż używanych podręczników akademickich bezpośrednio między studentami.
+                </p>
+            </div>
+
+            <nav class="footer-nav" aria-label="Nawigacja stopki">
+                <a class="footer-nav-link" href="">O aplikacji</a>
+                <a class="footer-nav-link" href="rynek">Rynek podręczników</a>
+                <a class="footer-nav-link doc-link"
+                   href="@SerwisGieldy.LinkDokumentacjiTechnicznej"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Dokumentacja techniczna ↗
+                </a>
+                <button type="button"
+                        class="footer-nav-btn"
+                        title="Wyświetl przykładowy komunikat błędu połączenia"
+                        @onclick="PokazTestowyBladPolaczenia">
+                    Test błędu sieci
+                </button>
+            </nav>
+        </div>
+    </footer>
+
+    @* --- Dymek potwierdzenia wykonanej akcji (Toast) --- *@
     @if (!string.IsNullOrWhiteSpace(_powiadomienie))
     {
         <div class="activity-toast" role="status" aria-live="polite">
@@ -142,9 +188,90 @@
         </div>
     }
 
+    @* --- Globalne okienko Pop-up błędu (walidacja formularzy, brak połączenia, autoryzacja) --- *@
+    @if (_aktywnyBladPopup is not null)
+    {
+        <div class="modal-backdrop error-modal-backdrop" @onclick="ZamknijOknoBledu">
+            <div class="modal-dialog error-modal-dialog"
+                 role="alertdialog"
+                 aria-modal="true"
+                 aria-labelledby="error-popup-title"
+                 aria-describedby="error-popup-desc"
+                 @onclick:stopPropagation="true">
+
+                <div class="error-modal-header">
+                    <div class="error-modal-title-wrap">
+                        <span class="error-modal-icon" aria-hidden="true">
+                            @if (_aktywnyBladPopup.CzyBladPolaczenia)
+                            {
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <line x1="1" y1="1" x2="23" y2="23" />
+                                    <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55" />
+                                    <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39" />
+                                    <path d="M10.71 5.05A16 16 0 0 1 22.58 9" />
+                                    <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88" />
+                                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                                    <line x1="12" y1="20" x2="12.01" y2="20" />
+                                </svg>
+                            }
+                            else
+                            {
+                                <span>!</span>
+                            }
+                        </span>
+                        <div>
+                            <h3 id="error-popup-title">@_aktywnyBladPopup.Tytul</h3>
+                            <span class="error-code-badge">@_aktywnyBladPopup.KodBledu</span>
+                        </div>
+                    </div>
+                    <button type="button" class="icon-close-btn" aria-label="Zamknij komunikat błędu" @onclick="ZamknijOknoBledu">✕</button>
+                </div>
+
+                <p id="error-popup-desc" class="error-modal-desc">@_aktywnyBladPopup.Opis</p>
+
+                @if (_aktywnyBladPopup.ListaSzczegolow.Count > 0)
+                {
+                    <ul class="error-modal-list">
+                        @foreach (var szczegol in _aktywnyBladPopup.ListaSzczegolow)
+                        {
+                            <li>@szczegol</li>
+                        }
+                    </ul>
+                }
+
+                <div class="modal-actions">
+                    @if (_aktywnyBladPopup.CzyBladPolaczenia && Gielda.CzySymulacjaBrakuPolaczenia)
+                    {
+                        <button type="button" class="btn-secondary" @onclick="PrzywrocPolaczenieIZamknijPopup">
+                            Przywróć połączenie
+                        </button>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_aktywnyBladPopup.AdresPrzyciskuAkcji))
+                    {
+                        <button type="button" class="btn-secondary" @onclick="PrzejdzDoAkcjiBledu">
+                            @(_aktywnyBladPopup.TekstPrzyciskuAkcji ?? "Przejdź")
+                        </button>
+                    }
+                    <button type="button" class="btn-danger-solid" @onclick="ZamknijOknoBledu">
+                        Rozumiem
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
     @* --- Dolny pasek nawigacji na telefonie --- *@
     <nav class="mobile-bottom-nav" aria-label="Nawigacja mobilna">
         <NavLink class="bottom-nav-item" href="" Match="NavLinkMatch.All">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span>Start</span>
+        </NavLink>
+
+        <NavLink class="bottom-nav-item" href="rynek">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 10.5L12 3l9 7.5" />
                 <path d="M5 9.5V20h14V9.5" />
@@ -198,9 +325,10 @@
 </div>
 
 @code {
-    // Obsługa stanu menu mobilnego i wylogowania
+    // Obsługa stanu menu mobilnego, dymków powiadomień oraz okienka pop-up błędów
     private bool _czyMenuMobilneOtwarte;
     private string? _powiadomienie;
+    private KomunikatBleduPopup? _aktywnyBladPopup;
     private CancellationTokenSource? _licznikPowiadomienia;
 
     private int LiczbaNieprzeczytanych => Gielda.PobierzLiczbeNieprzeczytanych();
@@ -209,9 +337,40 @@
     {
         Gielda.StanZmieniony += OdswiezWidokPoZmianieStanu;
         Gielda.PowiadomienieDodane += WyswietlPowiadomienie;
+        Gielda.BladPopupZgloszony += PokazOknoBledu;
     }
 
     private void OdswiezWidokPoZmianieStanu() => InvokeAsync(StateHasChanged);
+
+    private void PokazOknoBledu(KomunikatBleduPopup blad) => InvokeAsync(() =>
+    {
+        _aktywnyBladPopup = blad;
+        StateHasChanged();
+    });
+
+    private void ZamknijOknoBledu() => _aktywnyBladPopup = null;
+
+    private void PokazTestowyBladPolaczenia() =>
+        Gielda.ZglosBladPolaczenia("synchronizacji danych z serwerem uczelnianym");
+
+    private void PrzywrocPolaczenieSieciowe() =>
+        Gielda.CzySymulacjaBrakuPolaczenia = false;
+
+    private void PrzywrocPolaczenieIZamknijPopup()
+    {
+        Gielda.CzySymulacjaBrakuPolaczenia = false;
+        _aktywnyBladPopup = null;
+    }
+
+    private void PrzejdzDoAkcjiBledu()
+    {
+        var cel = _aktywnyBladPopup?.AdresPrzyciskuAkcji;
+        _aktywnyBladPopup = null;
+        if (!string.IsNullOrWhiteSpace(cel))
+        {
+            Nawigacja.NavigateTo(cel);
+        }
+    }
 
     private void WyswietlPowiadomienie(string tresc) => _ = InvokeAsync(async () =>
     {
@@ -254,7 +413,7 @@
     private void WylogujUzytkownika()
     {
         Gielda.Wyloguj();
-        Nawigacja.NavigateTo("");
+        Nawigacja.NavigateTo("rynek");
     }
 
     private void WylogujIZamknijMenu()
@@ -267,6 +426,7 @@
     {
         Gielda.StanZmieniony -= OdswiezWidokPoZmianieStanu;
         Gielda.PowiadomienieDodane -= WyswietlPowiadomienie;
+        Gielda.BladPopupZgloszony -= PokazOknoBledu;
         _licznikPowiadomienia?.Cancel();
     }
 }

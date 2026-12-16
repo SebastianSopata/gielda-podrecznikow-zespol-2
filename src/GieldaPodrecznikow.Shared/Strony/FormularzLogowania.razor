@@ -10,7 +10,7 @@
     @* Nagłówek i powrót na główną *@
     <div class="subpage-header">
         <div>
-            <a class="back-link" href="">← Powrót na Rynek</a>
+            <a class="back-link" href="rynek">← Powrót na Rynek</a>
             <h1>@(_czyTrybRejestracji ? "Rejestracja" : "Logowanie")</h1>
             <p class="subpage-lead">@(_czyTrybRejestracji
                 ? "Utwórz konto, aby wystawiać podręczniki, pisać do sprzedających i rezerwować książki."
@@ -37,7 +37,7 @@
                     </div>
 
                     <div class="logged-in-actions">
-                        <a class="btn-primary" href="">Wróć na Rynek</a>
+                        <a class="btn-primary" href="rynek">Wróć na Rynek</a>
                         <a class="btn-secondary" href="wystaw">+ Wystaw podręcznik</a>
                         <button type="button" class="btn-danger-outline" @onclick="WylogujObecneKonto">
                             Wyloguj się
@@ -51,7 +51,10 @@
 
             @if (_czyTrybRejestracji)
             {
-                <EditForm Model="_daneRejestracji" OnValidSubmit="ZatwierdzRejestracje" class="login-form">
+                <EditForm Model="_daneRejestracji"
+                          OnValidSubmit="ZatwierdzRejestracje"
+                          OnInvalidSubmit="ObsluzBledyWalidacjiFormularza"
+                          class="login-form">
                     <DataAnnotationsValidator />
 
                     @if (!string.IsNullOrWhiteSpace(_bladAutoryzacji))
@@ -94,7 +97,10 @@
             }
             else
             {
-                <EditForm Model="_daneLogowania" OnValidSubmit="ZatwierdzLogowanie" class="login-form">
+                <EditForm Model="_daneLogowania"
+                          OnValidSubmit="ZatwierdzLogowanie"
+                          OnInvalidSubmit="ObsluzBledyWalidacjiFormularza"
+                          class="login-form">
                     <DataAnnotationsValidator />
 
                     @if (!string.IsNullOrWhiteSpace(_bladAutoryzacji))
@@ -217,14 +223,34 @@
         ZatwierdzLogowanie();
     }
 
+    private void ObsluzBledyWalidacjiFormularza(EditContext kontekst)
+    {
+        var tytul = _czyTrybRejestracji ? "Uzupełnij dane rejestracji" : "Uzupełnij dane logowania";
+        Gielda.ZglosBladWalidacji(
+            "Sprawdź i popraw wyróżnione pola formularza przed kontynuowaniem:",
+            kontekst.GetValidationMessages(),
+            tytul);
+    }
+
     private void ZatwierdzLogowanie()
     {
         _bladAutoryzacji = null;
+
+        if (!Gielda.SprawdzPolaczenieLubZglosBlad("logowania do konta studenckiego"))
+        {
+            return;
+        }
 
         var wynik = Gielda.Zaloguj(_daneLogowania.Email, _daneLogowania.Haslo);
         if (!wynik.Sukces)
         {
             _bladAutoryzacji = wynik.KomunikatBledu;
+            Gielda.ZglosBladPopup(new KomunikatBleduPopup
+            {
+                Tytul = "Nie udało się zalogować",
+                Opis = wynik.KomunikatBledu ?? "Sprawdź wpisany adres e-mail oraz hasło i spróbuj ponownie.",
+                KodBledu = "ERR_AUTH_INVALID_401"
+            });
             return;
         }
 
@@ -235,10 +261,21 @@
     {
         _bladAutoryzacji = null;
 
+        if (!Gielda.SprawdzPolaczenieLubZglosBlad("tworzenia nowego konta"))
+        {
+            return;
+        }
+
         var wynik = Gielda.Zarejestruj(_daneRejestracji.ImieNazwisko, _daneRejestracji.Email, _daneRejestracji.Haslo);
         if (!wynik.Sukces)
         {
             _bladAutoryzacji = wynik.KomunikatBledu;
+            Gielda.ZglosBladPopup(new KomunikatBleduPopup
+            {
+                Tytul = "Rejestracja nie powiodła się",
+                Opis = wynik.KomunikatBledu ?? "Nie udało się utworzyć konta. Sprawdź wprowadzone dane.",
+                KodBledu = "ERR_REGISTER_CONFLICT_409"
+            });
             return;
         }
 
@@ -247,10 +284,10 @@
 
     private void PrzejdzPoUwierzytelnieniu()
     {
-        // Jak w URL było ?powrot=wystaw, to po uwierzytelnieniu przenosimy od razu tam
+        // Jak w URL było ?powrot=wystaw, to przenosimy tam, a domyślnie na Rynek (/rynek)
         var cel = !string.IsNullOrWhiteSpace(AdresPowrotny) && !AdresPowrotny.Contains("://")
             ? AdresPowrotny.TrimStart('/')
-            : string.Empty;
+            : "rynek";
 
         Nawigacja.NavigateTo(cel);
     }
